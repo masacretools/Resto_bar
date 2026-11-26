@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server/dev.ts",
-    "build": "node scripts/check-env.mjs && vite build",
+    "build": "node scripts/check-env.mjs && vite build && node scripts/bundle-api.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test:smoke": "node scripts/smoke-test.mjs",

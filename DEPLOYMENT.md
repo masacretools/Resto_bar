@@ -47,11 +47,15 @@ Las variables de Cloudinary son opcionales: si no las pones, los platos se muest
 - **Root Directory**: la raíz del repo.
 - **Build Command**: `npm run build` → `node scripts/check-env.mjs && vite build`.
 - **Output Directory**: `dist`.
-- Vercel detecta `api/[...path].ts` como **una sola función serverless** que enruta las 22 rutas.
+- Vercel detecta `api/handler.bundle.mjs` como **una sola función serverless** que enruta las 22 rutas.
   Esto es clave: el plan Hobby permite máximo **12 funciones**; con un archivo por ruta eran 20 y el deploy fallaba.
-- La función exporta `default { fetch(request) }` (API Reference de Vercel para frameworks sin preset propio,
-  Node 26+). Los handlers siguen con firma Node y se adaptan dentro del propio archivo. Así el mismo
+- `src/api-handler.ts` exporta `default { fetch(request) }` (API Reference de Vercel para frameworks sin
+  preset propio, Node 26+). Los handlers siguen con firma Node y se adaptan ahí mismo. Así el mismo
   código sirve en Express (local) y en Vercel (producción).
+- **El bundle es obligatorio:** con `outputDirectory: dist`, Vercel solo sube lo que está dentro de `api/`.
+  Si el handler importa `../src/...`, en producción da `ERR_MODULE_NOT_FOUND: /var/task/src/handlers/...`.
+  `npm run build` genera `api/handler.bundle.mjs` con `scripts/bundle-api.mjs` (esbuild), incluyendo todo `src/`;
+  las dependencias de `package.json` quedan externas y Vercel las instala en el runtime.
 - **Si `/api/*` da 500:** casi siempre es `DATABASE_URL` o `JWT_SECRET` ausentes en las Variables de
   Entorno del proyecto de Vercel. Añádelas para Production/Preview/Development y haz **Redeploy**.
 - Comprueba la URL real del despliegue en `PUBLIC_WEB_URL` de tu `.env` (o en el dashboard de Vercel).

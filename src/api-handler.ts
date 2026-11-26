@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { login, me } from '../src/handlers/auth';
-import { firmar } from '../src/handlers/cloudinary';
-import { getCarta } from '../src/handlers/carta';
-import { health } from '../src/handlers/health';
+import { login, me } from './handlers/auth';
+import { firmar } from './handlers/cloudinary';
+import { getCarta } from './handlers/carta';
+import { health } from './handlers/health';
 import {
   abrirSesion,
   crearMesa,
@@ -12,8 +12,8 @@ import {
   mesaDemo,
   qrMesa,
   todosLosQR,
-} from '../src/handlers/mesas';
-import { pagar, pagosPorPedido } from '../src/handlers/pagos';
+} from './handlers/mesas';
+import { pagar, pagosPorPedido } from './handlers/pagos';
 import {
   cambiarEstado,
   crearPedido,
@@ -21,8 +21,8 @@ import {
   pedidosCocina,
   pedidosDeMesa,
   pedidosPendientes,
-} from '../src/handlers/pedidos';
-import { actualizarProducto, crearProducto, listarProductos } from '../src/handlers/productos';
+} from './handlers/pedidos';
+import { actualizarProducto, crearProducto, listarProductos } from './handlers/productos';
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void | Promise<void>;
 type Ruta = { metodo: string; partes: string[]; handler: Handler };
