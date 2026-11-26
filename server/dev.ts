@@ -8,7 +8,7 @@ async function main(): Promise<void> {
   const puerto = Number(process.env.PORT ?? 3000);
 
   app.use(express.json());
-  app.use('/api', apiRouter);
+  app.use(apiRouter);
 
   // Vite en modo middleware: HMR y React en el mismo puerto que la API.
   const vite = await createViteServer({

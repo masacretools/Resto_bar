@@ -45,7 +45,8 @@ Las variables de Cloudinary son opcionales: si no las pones, los platos se muest
 - **Root Directory**: la raíz del repo.
 - **Build Command**: `npm run build` → `node scripts/check-env.mjs && vite build`.
 - **Output Directory**: `dist`.
-- Vercel detecta automáticamente la carpeta `api/` y crea una función por archivo.
+- Vercel detecta `api/[...path].ts` como **una sola función serverless** que enruta las 22 rutas.
+  Esto es clave: el plan Hobby permite máximo **12 funciones**; con un archivo por ruta eran 20 y el deploy fallaba.
 - `vercel.json` incluye un rewrite SPA para que `/mesa/:token`, `/caja`, etc. sirvan `index.html` sin afectar `/api`.
 
 ## 3. Inicializar la BD (una vez)

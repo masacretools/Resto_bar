@@ -8,7 +8,7 @@ El "backend" son **funciones serverless de Vercel** en la carpeta `/api`. Todo s
 ## Arquitectura
 
 ```
-Vite + React (dist/)  ──/api/...──▶  Funciones serverless (api/)  ──▶  NeonDB
+Vite + React (dist/)  ──/api/...──▶  1 función serverless (api/[...path].ts)  ──▶  NeonDB
 ```
 
 En local, `npm run dev` levanta **Vite y la API juntos en :3000** mediante un servidor Express con Vite en modo middleware. Un solo comando, un solo puerto.
@@ -29,7 +29,7 @@ La cocina **no ve** el pedido hasta que caja registra el pago. Al entregar, la m
 
 ```
 restaurante/
-├── api/                     Funciones serverless de Vercel (17 rutas)
+├── api/[...path].ts         Única función serverless (22 rutas enrutadas)
 ├── server/                  Servidor de desarrollo (Express + Vite middleware)
 ├── src/
 │   ├── pages/               Home, Login, Mesa, Caja, Cocina, AdminMesas

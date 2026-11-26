@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { requiereAuth } from '../../src/lib/auth';
-import { json } from '../../src/lib/http';
+import { requiereAuth } from '../lib/auth';
+import { json } from '../lib/http';
 
-export default function handler(req: IncomingMessage, res: ServerResponse): void {
+export function firmar(req: IncomingMessage, res: ServerResponse): void {
   if (req.method !== 'GET') {
     res.statusCode = 405;
     res.setHeader('Allow', 'GET');
@@ -24,7 +24,6 @@ export default function handler(req: IncomingMessage, res: ServerResponse): void
 
   const folder = process.env.CLOUDINARY_FOLDER ?? 'restaurante';
   const timestamp = Math.floor(Date.now() / 1000);
-  // Cloudinary exige los parámetros en orden alfabético antes del secret.
   const firma = createHash('sha1')
     .update(`folder=${folder}&timestamp=${timestamp}${apiSecret}`)
     .digest('hex');
