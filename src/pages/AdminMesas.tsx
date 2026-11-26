@@ -10,23 +10,31 @@ function AdministrarMesas() {
   const [mesas, setMesas] = useState<MesaConQR[]>([]);
   const [cargando, setCargando] = useState(true);
   const [numero, setNumero] = useState('');
+  const [dominio, setDominio] = useState(
+    () => localStorage.getItem('qr_dominio') ?? 'https://resto-bar-38sw.vercel.app',
+  );
   const [creando, setCreando] = useState(false);
   const [liberando, setLiberando] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   const cargar = useCallback(async () => {
     try {
-      setMesas(await api.todosLosQR());
+      setMesas(await api.todosLosQR(dominio || undefined));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudieron cargar las mesas');
     } finally {
       setCargando(false);
     }
-  }, []);
+  }, [dominio]);
 
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  function cambiarDominio(valor: string) {
+    setDominio(valor);
+    localStorage.setItem('qr_dominio', valor);
+  }
 
   async function liberar(mesa: MesaConQR) {
     setLiberando(mesa.token);
@@ -172,11 +180,31 @@ function AdministrarMesas() {
           </div>
         )}
 
-        <p className="mt-8 text-xs text-slate-400 no-print">
-          <ArrowLeft size={12} className="mr-1 inline" />
-          Si cambiaste de dominio al desplegar, actualiza <code>PUBLIC_WEB_URL</code> en el backend y
-          vuelve a abrir esta pantalla para generar los QR con la URL nueva.
-        </p>
+        <div className="mt-8 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 no-print">
+          <label htmlFor="dominio" className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+            <ArrowLeft size={14} /> Dominio para los QR
+          </label>
+          <p className="mt-1 text-xs text-slate-500">
+            Los QRs apuntan aquí. Usa el dominio de Vercel (nunca <code>localhost</code>) para que se
+            puedan escanear desde el celular.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <input
+              id="dominio"
+              value={dominio}
+              onChange={(e) => cambiarDominio(e.target.value)}
+              placeholder="https://tu-app.vercel.app"
+              className="min-w-[280px] flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
+            />
+            <button
+              type="button"
+              onClick={() => cargar()}
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+            >
+              Regenerar QRs
+            </button>
+          </div>
+        </div>
       </section>
     </main>
   );

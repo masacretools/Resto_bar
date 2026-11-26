@@ -29,7 +29,15 @@ type ReqConParametros = IncomingMessage & {
 export function param(req: IncomingMessage, nombre: string): string {
   const r = req as ReqConParametros;
   const valor = r.params?.[nombre] ?? r.query?.[nombre];
-  return Array.isArray(valor) ? String(valor[0] ?? '') : String(valor ?? '');
+  if (valor !== undefined) {
+    return Array.isArray(valor) ? String(valor[0] ?? '') : String(valor);
+  }
+  // En Vercel (adaptador Web) los query params solo están en req.url.
+  try {
+    return new URL(req.url ?? '/', 'http://localhost').searchParams.get(nombre) ?? '';
+  } catch {
+    return '';
+  }
 }
 
 export function header(req: IncomingMessage, nombre: string): string {
@@ -44,12 +52,20 @@ export function header(req: IncomingMessage, nombre: string): string {
  */
 export function urlBase(req: IncomingMessage): string {
   const configurada = process.env.PUBLIC_WEB_URL?.trim();
-  if (configurada) return configurada.replace(/\/+$/, '');
+  // Nunca generar QRs apuntando a localhost: son inescaneables desde un celular.
+  const esLocal =
+    !configurada ||
+    /localhost|127\.0\.0\.1|0\.0\.0\.0/i.test(configurada) ||
+    configurada.startsWith('http:');
+
+  if (!esLocal) return configurada.replace(/\/+$/, '');
 
   const proto = header(req, 'x-forwarded-proto').split(',')[0].trim() || 'http';
   const host =
     header(req, 'x-forwarded-host').split(',')[0].trim() ||
     header(req, 'host').split(',')[0].trim();
 
-  return host ? `${proto}://${host}` : 'http://localhost:3000';
+  // En Vercel host es el dominio real (resto-bar-38sw.vercel.app).
+  // Solo en desarrollo local sin dominio se cae a localhost.
+  return host && !/localhost|127\.0\.0\.1/i.test(host) ? `${proto}://${host}` : 'http://localhost:3000';
 }

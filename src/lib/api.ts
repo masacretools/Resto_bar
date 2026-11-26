@@ -136,7 +136,10 @@ export const api = {
     }),
   qrMesa: (tokenMesa: string) =>
     request<{ url: string; qr: string }>(`/api/mesas/${tokenMesa}/qr`),
-  todosLosQR: () => request<MesaConQR[]>('/api/mesas/qr-todos'),
+  todosLosQR: (urlPublica?: string) =>
+    request<MesaConQR[]>(
+      `/api/mesas/qr-todos${urlPublica ? `?url=${encodeURIComponent(urlPublica)}` : ''}`,
+    ),
 
   firmarCloudinary: () => request<FirmaCloudinary>('/api/cloudinary/firmar'),
 

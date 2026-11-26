@@ -195,7 +195,14 @@ async function leerBody(req) {
 function param(req, nombre) {
   const r = req;
   const valor = r.params?.[nombre] ?? r.query?.[nombre];
-  return Array.isArray(valor) ? String(valor[0] ?? "") : String(valor ?? "");
+  if (valor !== void 0) {
+    return Array.isArray(valor) ? String(valor[0] ?? "") : String(valor);
+  }
+  try {
+    return new URL(req.url ?? "/", "http://localhost").searchParams.get(nombre) ?? "";
+  } catch {
+    return "";
+  }
 }
 function header(req, nombre) {
   const valor = req.headers[nombre.toLowerCase()];
@@ -203,11 +210,12 @@ function header(req, nombre) {
 }
 function urlBase(req) {
   const configurada = process.env.PUBLIC_WEB_URL?.trim();
-  if (configurada)
+  const esLocal = !configurada || /localhost|127\.0\.0\.1|0\.0\.0\.0/i.test(configurada) || configurada.startsWith("http:");
+  if (!esLocal)
     return configurada.replace(/\/+$/, "");
   const proto = header(req, "x-forwarded-proto").split(",")[0].trim() || "http";
   const host = header(req, "x-forwarded-host").split(",")[0].trim() || header(req, "host").split(",")[0].trim();
-  return host ? `${proto}://${host}` : "http://localhost:3000";
+  return host && !/localhost|127\.0\.0\.1/i.test(host) ? `${proto}://${host}` : "http://localhost:3000";
 }
 
 // src/lib/auth.ts
@@ -347,7 +355,8 @@ async function todosLosQR(req, res) {
   if (!acceso.ok)
     return json(res, { error: acceso.error }, acceso.status);
   const filas = await db.select().from(mesas).orderBy(mesas.numero);
-  const base = urlBase(req);
+  const forzada = new URL(req.url ?? "/", "http://localhost").searchParams.get("url")?.trim().replace(/\/+$/, "") ?? "";
+  const base = /^https?:\/\//i.test(forzada) ? forzada : urlBase(req);
   const resultado = await Promise.all(
     filas.map(async (mesa) => {
       const url2 = `${base}/mesa/${mesa.token}`;

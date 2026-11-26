@@ -28,7 +28,11 @@ export async function todosLosQR(req: IncomingMessage, res: ServerResponse): Pro
   if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
 
   const filas = await db.select().from(mesas).orderBy(mesas.numero);
-  const base = urlBase(req);
+  // El admin puede forzar el dominio público (para imprimir QRs desde local).
+  // Se lee del raw url porque Express y el adaptador Web manejan query distinto.
+  const forzada =
+    new URL(req.url ?? '/', 'http://localhost').searchParams.get('url')?.trim().replace(/\/+$/, '') ?? '';
+  const base = /^https?:\/\//i.test(forzada) ? forzada : urlBase(req);
 
   const resultado = await Promise.all(
     filas.map(async (mesa) => {
