@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { login, me } from '../src/handlers/auth';
 import { firmar } from '../src/handlers/cloudinary';
 import { getCarta } from '../src/handlers/carta';
+import { health } from '../src/handlers/health';
 import {
   abrirSesion,
   crearMesa,
@@ -28,6 +29,7 @@ type Ruta = { metodo: string; partes: string[]; handler: Handler };
 
 // Las rutas literales van antes que las dinámicas para evitar conflictos.
 const rutas: Ruta[] = [
+  { metodo: 'GET', partes: ['health'], handler: health },
   { metodo: 'POST', partes: ['auth', 'login'], handler: login },
   { metodo: 'GET', partes: ['auth', 'me'], handler: me },
   { metodo: 'GET', partes: ['carta'], handler: getCarta },

@@ -43,9 +43,18 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     },
   });
 
-  const data = await res.json().catch(() => ({}));
+  const texto = await res.text();
+  let data: unknown = {};
+  try {
+    data = texto ? JSON.parse(texto) : {};
+  } catch {
+    data = {};
+  }
+
   if (!res.ok) {
-    throw new ApiError((data as { error?: string }).error ?? 'Error en la solicitud', res.status);
+    const mensaje =
+      (data as { error?: string })?.error ?? `HTTP ${res.status}: ${texto.slice(0, 120)}`;
+    throw new ApiError(mensaje, res.status);
   }
   return data as T;
 }
