@@ -4,12 +4,7 @@ import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthGuard } from '@/components/AuthGuard';
 import { api } from '@/lib/api';
-import type { Mesa } from '@/lib/types';
-
-interface MesaConQR extends Mesa {
-  url: string;
-  qr: string;
-}
+import type { MesaConQR } from '@/lib/types';
 
 function AdministrarMesas() {
   const [mesas, setMesas] = useState<MesaConQR[]>([]);
@@ -21,14 +16,7 @@ function AdministrarMesas() {
 
   const cargar = useCallback(async () => {
     try {
-      const lista = await api.listarMesas();
-      const conQR = await Promise.all(
-        lista.map(async (mesa) => {
-          const { url, qr } = await api.qrMesa(mesa.token);
-          return { ...mesa, url, qr };
-        }),
-      );
-      setMesas(conQR);
+      setMesas(await api.todosLosQR());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudieron cargar las mesas');
     } finally {

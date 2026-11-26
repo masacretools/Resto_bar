@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch server/dev.ts",
+    "dev": "tsx server/dev.ts",
     "build": "node scripts/check-env.mjs && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "test:smoke": "node scripts/smoke-test.mjs",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:push": "drizzle-kit push",

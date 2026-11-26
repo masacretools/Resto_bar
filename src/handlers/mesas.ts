@@ -5,11 +5,10 @@ import QRCode from 'qrcode';
 import { db } from '../db';
 import { mesas } from '../db/schema';
 import { requiereAuth } from '../lib/auth';
-import { json, leerBody, param } from '../lib/http';
+import { json, leerBody, param, urlBase } from '../lib/http';
 
-function urlPublica(token: string): string {
-  const base = process.env.PUBLIC_WEB_URL ?? 'http://localhost:3000';
-  return `${base}/mesa/${token}`;
+function urlPublica(req: IncomingMessage, token: string): string {
+  return `${urlBase(req)}/mesa/${token}`;
 }
 
 async function buscar(token: string) {
@@ -23,6 +22,32 @@ export async function listarMesas(req: IncomingMessage, res: ServerResponse): Pr
   json(res, await db.select().from(mesas).orderBy(mesas.numero));
 }
 
+/** Devuelve todas las mesas con su QR en una sola llamada (ideal en serverless). */
+export async function todosLosQR(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const acceso = requiereAuth(req, ['admin']);
+  if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
+
+  const filas = await db.select().from(mesas).orderBy(mesas.numero);
+  const base = urlBase(req);
+
+  const resultado = await Promise.all(
+    filas.map(async (mesa) => {
+      const url = `${base}/mesa/${mesa.token}`;
+      const qr = await QRCode.toDataURL(url, { width: 320, margin: 1 });
+      return {
+        id: mesa.id,
+        numero: mesa.numero,
+        token: mesa.token,
+        bloqueada: mesa.bloqueada,
+        url,
+        qr,
+      };
+    }),
+  );
+
+  json(res, resultado);
+}
+
 export async function crearMesa(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const acceso = requiereAuth(req, ['admin']);
   if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
@@ -33,17 +58,17 @@ export async function crearMesa(req: IncomingMessage, res: ServerResponse): Prom
 
   const token = randomBytes(24).toString('hex');
   const [mesa] = await db.insert(mesas).values({ numero, token }).returning();
-  const url = urlPublica(mesa.token);
+  const url = urlPublica(req, mesa.token);
   const qr = await QRCode.toDataURL(url, { width: 320, margin: 1 });
   json(res, { ...mesa, url, qr }, 201);
 }
 
-export async function mesaDemo(_req: IncomingMessage, res: ServerResponse): Promise<void> {
+export async function mesaDemo(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const activas = await db.select().from(mesas).orderBy(mesas.numero);
   const mesa = activas.find((m) => m.activa && !m.bloqueada) ?? activas.find((m) => m.activa);
   if (!mesa) return json(res, { error: 'No hay mesas disponibles' }, 404);
 
-  json(res, { numero: mesa.numero, token: mesa.token, url: urlPublica(mesa.token) });
+  json(res, { numero: mesa.numero, token: mesa.token, url: urlPublica(req, mesa.token) });
 }
 
 export async function getMesa(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -106,7 +131,7 @@ export async function qrMesa(req: IncomingMessage, res: ServerResponse): Promise
   const mesa = await buscar(param(req, 'token'));
   if (!mesa) return json(res, { error: 'Mesa no encontrada' }, 404);
 
-  const url = urlPublica(mesa.token);
+  const url = urlPublica(req, mesa.token);
   const qr = await QRCode.toDataURL(url, { width: 320, margin: 1 });
   json(res, { url, qr });
 }

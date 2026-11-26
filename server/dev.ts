@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import http from 'node:http';
 import net from 'node:net';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
@@ -27,13 +28,17 @@ async function main(): Promise<void> {
   app.use(apiRouter);
 
   // Vite en modo middleware: HMR y React en el mismo puerto que la API.
+  // Compartir el servidor HTTP evita un WebSocket suelto en :24678; si hay
+  // varias instancias de dev, cada una tendría su propio token y el navegador
+  // entraría en un bucle de recargas (pantalla en blanco intermitente).
+  const servidor = http.createServer(app);
   const vite = await createViteServer({
-    server: { middlewareMode: true },
+    server: { middlewareMode: true, hmr: { server: servidor } },
     appType: 'spa',
   });
   app.use(vite.middlewares);
 
-  app.listen(puerto, () => {
+  servidor.listen(puerto, () => {
     console.log(`🚀 Vite + API en http://localhost:${puerto}`);
     if (puerto !== preferido) {
       console.log(`⚠ El puerto ${preferido} estaba ocupado, se usó el ${puerto}.`);

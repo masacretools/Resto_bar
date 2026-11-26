@@ -36,3 +36,20 @@ export function header(req: IncomingMessage, nombre: string): string {
   const valor = req.headers[nombre.toLowerCase()];
   return Array.isArray(valor) ? String(valor[0] ?? '') : String(valor ?? '');
 }
+
+/**
+ * Base pública para los QR. Si no está configurada, se deriva del propio
+ * request (en Vercel llegan x-forwarded-proto y x-forwarded-host), así que
+ * los QR siempre apuntan al dominio real del despliegue.
+ */
+export function urlBase(req: IncomingMessage): string {
+  const configurada = process.env.PUBLIC_WEB_URL?.trim();
+  if (configurada) return configurada.replace(/\/+$/, '');
+
+  const proto = header(req, 'x-forwarded-proto').split(',')[0].trim() || 'http';
+  const host =
+    header(req, 'x-forwarded-host').split(',')[0].trim() ||
+    header(req, 'host').split(',')[0].trim();
+
+  return host ? `${proto}://${host}` : 'http://localhost:3000';
+}

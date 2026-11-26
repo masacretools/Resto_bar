@@ -17,7 +17,9 @@ Vercel
 |---|---|
 | `DATABASE_URL` | `postgresql://...?sslmode=require` |
 | `JWT_SECRET` | texto largo y aleatorio |
-| `PUBLIC_WEB_URL` | `https://tu-app.vercel.app` |
+| `PUBLIC_WEB_URL` | `https://tu-app.vercel.app` (recomendado) |
+
+`PUBLIC_WEB_URL` es opcional: si no la pones, los QR derivan automáticamente el dominio de la petición (`x-forwarded-host`), así que también funcionan en Vercel.
 
 No hace falta `NEXT_PUBLIC_API_URL`: el cliente llama a `/api/...` en el mismo dominio.
 
@@ -78,10 +80,22 @@ npm run dev        # Vite + API en http://localhost:3000
 El servidor `server/dev.ts` monta la API (Express) y Vite en modo middleware en el mismo puerto.
 Los mismos handlers se usan en local y en Vercel (`src/handlers/`).
 
+## Prueba automática
+
+Con la app desplegada, ejecuta la batería completa de pruebas (crea un pedido de prueba y lo entrega):
+
+```bash
+APP_URL=https://resto-bar-pra.vercel.app npm run test:smoke
+```
+
+Verifica health, carta, ingredientes, login de los 3 roles, QR de mesas, bloqueo por sesión,
+pedido, pago, comanda en cocina, entrega, liberación de mesa y que el frontend sirva React.
+
 ## Checklist
 
 - [ ] `npm run typecheck` sin errores.
 - [ ] `npm run build` genera `dist/`.
+- [ ] `npm run test:smoke` termina con "Todo correcto".
 - [ ] La portada carga y **Probar la carta** abre una mesa con ingredientes.
 - [ ] El pedido aparece en `/caja` en menos de 3s.
 - [ ] Al cobrar, la comanda aparece en `/cocina` en menos de 3s.

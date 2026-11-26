@@ -11,6 +11,7 @@ import {
   listarMesas,
   mesaDemo,
   qrMesa,
+  todosLosQR,
 } from '../src/handlers/mesas';
 import { pagar, pagosPorPedido } from '../src/handlers/pagos';
 import {
@@ -37,6 +38,7 @@ const rutas: Ruta[] = [
   { metodo: 'GET', partes: ['mesas'], handler: listarMesas },
   { metodo: 'POST', partes: ['mesas'], handler: crearMesa },
   { metodo: 'GET', partes: ['mesas', 'demo'], handler: mesaDemo },
+  { metodo: 'GET', partes: ['mesas', 'qr-todos'], handler: todosLosQR },
   { metodo: 'GET', partes: ['mesas', ':token'], handler: getMesa },
   { metodo: 'POST', partes: ['mesas', ':token', 'sesion'], handler: abrirSesion },
   { metodo: 'POST', partes: ['mesas', ':token', 'liberar'], handler: liberarMesa },

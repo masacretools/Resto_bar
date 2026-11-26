@@ -35,6 +35,12 @@ export interface Mesa {
   sesionToken?: string | null;
 }
 
+export interface MesaConQR extends Mesa {
+  url: string;
+  qr: string;
+  bloqueada: boolean;
+}
+
 export interface ItemPedido {
   id: number;
   productoNombre: string;

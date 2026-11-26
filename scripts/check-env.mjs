@@ -1,10 +1,13 @@
-const obligatorias = ['DATABASE_URL', 'JWT_SECRET', 'PUBLIC_WEB_URL'];
+const obligatorias = ['DATABASE_URL', 'JWT_SECRET'];
 
 if (process.env.VERCEL === '1') {
   const faltan = obligatorias.filter((nombre) => !process.env[nombre]);
   if (faltan.length > 0) {
     console.error(`Faltan variables de entorno en Vercel: ${faltan.join(', ')}`);
     process.exit(1);
+  }
+  if (!process.env.PUBLIC_WEB_URL) {
+    console.log('ℹ PUBLIC_WEB_URL no configurado: los QR usarán el dominio de la petición.');
   }
 }
 
