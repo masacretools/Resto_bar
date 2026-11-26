@@ -49,6 +49,12 @@ Las variables de Cloudinary son opcionales: si no las pones, los platos se muest
 - **Output Directory**: `dist`.
 - Vercel detecta `api/[...path].ts` como **una sola función serverless** que enruta las 22 rutas.
   Esto es clave: el plan Hobby permite máximo **12 funciones**; con un archivo por ruta eran 20 y el deploy fallaba.
+- La función exporta `default { fetch(request) }` (API Reference de Vercel para frameworks sin preset propio,
+  Node 26+). Los handlers siguen con firma Node y se adaptan dentro del propio archivo. Así el mismo
+  código sirve en Express (local) y en Vercel (producción).
+- **Si `/api/*` da 500:** casi siempre es `DATABASE_URL` o `JWT_SECRET` ausentes en las Variables de
+  Entorno del proyecto de Vercel. Añádelas para Production/Preview/Development y haz **Redeploy**.
+- Comprueba la URL real del despliegue en `PUBLIC_WEB_URL` de tu `.env` (o en el dashboard de Vercel).
 - `vercel.json` incluye un rewrite SPA para que `/mesa/:token`, `/caja`, etc. sirvan `index.html` sin afectar `/api`.
 
 ## 3. Inicializar la BD (una vez)
@@ -85,7 +91,7 @@ Los mismos handlers se usan en local y en Vercel (`src/handlers/`).
 Con la app desplegada, ejecuta la batería completa de pruebas (crea un pedido de prueba y lo entrega):
 
 ```bash
-APP_URL=https://resto-bar-pra.vercel.app npm run test:smoke
+APP_URL=https://resto-bar-38sw.vercel.app npm run test:smoke
 ```
 
 Verifica health, carta, ingredientes, login de los 3 roles, QR de mesas, bloqueo por sesión,

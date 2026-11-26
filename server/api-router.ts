@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import apiHandler from '../api/[...path]';
+import { handler as apiHandler } from '../api/[...path]';
 
 /** En local, toda petición /api/... pasa por la misma función que se despliega en Vercel. */
 export function apiRouter(req: Request, res: Response, next: NextFunction): void | Promise<void> {

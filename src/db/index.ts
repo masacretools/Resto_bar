@@ -5,7 +5,11 @@ import * as schema from './schema';
 const url = process.env.DATABASE_URL;
 
 if (!url) {
-  throw new Error('Falta DATABASE_URL. Configúrala en .env (local) o en Vercel (producción).');
+  // En Vercel este error aparece como 500 opaco. Hazlo explícito en los logs.
+  throw new Error(
+    'Falta DATABASE_URL. Configúrala en Project Settings → Environment Variables de Vercel ' +
+      '(y aplica Production/Preview/Development) y vuelve a desplegar.',
+  );
 }
 
 const sql = neon(url);

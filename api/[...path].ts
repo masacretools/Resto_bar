@@ -23,10 +23,11 @@ import {
   pedidosPendientes,
 } from '../src/handlers/pedidos';
 import { actualizarProducto, crearProducto, listarProductos } from '../src/handlers/productos';
-import { json } from '../src/lib/http';
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void | Promise<void>;
 type Ruta = { metodo: string; partes: string[]; handler: Handler };
+
+export const config = { runtime: 'nodejs', maxDuration: 10 };
 
 // Las rutas literales van antes que las dinámicas para evitar conflictos.
 const rutas: Ruta[] = [
@@ -64,6 +65,7 @@ const rutas: Ruta[] = [
 type ReqConExtra = IncomingMessage & {
   query?: Record<string, string | string[] | undefined>;
   params?: Record<string, string>;
+  body?: unknown;
 };
 
 function segmentosDe(req: IncomingMessage): string[] {
@@ -76,7 +78,8 @@ function segmentosDe(req: IncomingMessage): string[] {
   return url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
 }
 
-export default function handler(req: IncomingMessage, res: ServerResponse): void | Promise<void> {
+/** Handler Node compartido: lo usa Express en local y el adaptador en Vercel. */
+export function handler(req: IncomingMessage, res: ServerResponse): void | Promise<void> {
   const segmentos = segmentosDe(req);
   const metodo = req.method ?? 'GET';
 
@@ -100,5 +103,64 @@ export default function handler(req: IncomingMessage, res: ServerResponse): void
     }
   }
 
-  json(res, { error: 'Ruta API no encontrada' }, 404);
+  res.statusCode = 404;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify({ error: 'Ruta API no encontrada' }));
 }
+
+/**
+ * Adaptador Web Standard exigido por Vercel Functions (Node 26+):
+ * `export default { fetch(request: Request) }`.
+ * Convierte Request -> IncomingMessage y ServerResponse -> Response sin
+ * depender de Express en producción.
+ */
+const fetchWeb = async (request: Request): Promise<Response> => {
+  const url = new URL(request.url);
+  const cuerpo = request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.arrayBuffer();
+
+  const req = {
+    method: request.method,
+    url: `${url.pathname}${url.search}`,
+    headers: Object.fromEntries(request.headers.entries()),
+    ...(cuerpo && cuerpo.byteLength ? { body: JSON.parse(Buffer.from(cuerpo).toString('utf8')) } : {}),
+  } as unknown as IncomingMessage;
+
+  let estado = 200;
+  const cabeceras = new Headers();
+  let contenido = '';
+  let terminado: (value: void | PromiseLike<void>) => void;
+  const respondido = new Promise<void>((resolve) => { terminado = resolve; });
+
+  const res = {
+    set statusCode(valor: number) { estado = valor; },
+    get statusCode() { return estado; },
+    setHeader(nombre: string, valor: string | string[]) {
+      cabeceras.set(nombre, Array.isArray(valor) ? valor.join(', ') : String(valor));
+    },
+    end(texto?: string | Uint8Array) {
+      contenido = typeof texto === 'string' ? texto : Buffer.from(texto ?? '').toString('utf8');
+      terminado();
+    },
+    write(chunk: string | Uint8Array) {
+      contenido += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
+      return true;
+    },
+  } as unknown as ServerResponse;
+
+  try {
+    await Promise.race([
+      Promise.resolve(handler(req, res)),
+      respondido,
+    ]);
+  } catch (error) {
+    return Response.json(
+      { error: error instanceof Error ? error.message : 'Error interno' },
+      { status: 500 },
+    );
+  }
+
+  if (!cabeceras.has('content-type')) cabeceras.set('content-type', 'application/json; charset=utf-8');
+  return new Response(contenido || '{}', { status: estado, headers: cabeceras });
+};
+
+export default { fetch: fetchWeb };
