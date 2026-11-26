@@ -90,6 +90,12 @@ function AdministrarMesas() {
             >
               Ir a cocina
             </Link>
+            <Link
+              to="/admin/productos"
+              className="rounded-lg bg-amber-400 px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-amber-300"
+            >
+              Productos e imágenes
+            </Link>
             <button
               type="button"
               onClick={() => window.print()}

@@ -21,7 +21,23 @@ Vercel
 
 No hace falta `NEXT_PUBLIC_API_URL`: el cliente llama a `/api/...` en el mismo dominio.
 
-`scripts/check-env.mjs` falla el build si falta alguna variable cuando `VERCEL=1`.
+`scripts/check-env.mjs` falla el build si falta alguna de las tres obligatorias cuando `VERCEL=1`.
+
+### Cloudinary (opcional, para fotos de platos)
+
+En tu cuenta de Cloudinary → **Dashboard** copia el *Cloud name*, *API Key* y *API Secret* y agrégalos a Vercel:
+
+| Variable | Valor | Visible en navegador |
+|---|---|---|
+| `CLOUDINARY_CLOUD_NAME` | `tu-cloud-name` | No |
+| `CLOUDINARY_API_KEY` | `123456789...` | No |
+| `CLOUDINARY_API_SECRET` | `tu-secret` | No |
+| `CLOUDINARY_FOLDER` | `restaurante` | No |
+| `VITE_CLOUDINARY_CLOUD_NAME` | `tu-cloud-name` | **Sí** (Vite solo expone `VITE_*`) |
+
+> El *API Secret* **nunca** debe llevar el prefijo `VITE_`. Solo se usa en `api/cloudinary/firmar.ts` para firmar las subidas.
+
+Las variables de Cloudinary son opcionales: si no las pones, los platos se muestran sin foto y el build igual termina bien. Para subir imágenes ve a `/admin/productos` (rol admin).
 
 ## 2. Configuración del proyecto
 

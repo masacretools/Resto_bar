@@ -19,6 +19,8 @@ import {
   pedidosPendientes,
 } from '../src/handlers/pedidos';
 import { pagar, pagosPorPedido } from '../src/handlers/pagos';
+import { actualizarProducto, crearProducto, listarProductos } from '../src/handlers/productos';
+import firmarCloudinary from '../api/cloudinary/firmar';
 
 export const apiRouter = Router();
 
@@ -44,3 +46,9 @@ apiRouter.patch('/pedidos/:id/estado', cambiarEstado);
 
 apiRouter.post('/pagos', pagar);
 apiRouter.get('/pagos/pedido/:pedidoId', pagosPorPedido);
+
+apiRouter.get('/cloudinary/firmar', firmarCloudinary);
+
+apiRouter.get('/productos', listarProductos);
+apiRouter.post('/productos', crearProducto);
+apiRouter.patch('/productos/:id', actualizarProducto);

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { RegistrarSW } from './components/RegistrarSW';
 import { AdminMesas } from './pages/AdminMesas';
+import { AdminProductos } from './pages/AdminProductos';
 import { Caja } from './pages/Caja';
 import { Cocina } from './pages/Cocina';
 import { Home } from './pages/Home';
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/caja" element={<Caja />} />
         <Route path="/cocina" element={<Cocina />} />
         <Route path="/admin/mesas" element={<AdminMesas />} />
+        <Route path="/admin/productos" element={<AdminProductos />} />
         <Route path="*" element={<Home />} />
       </Routes>
     </BrowserRouter>

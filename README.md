@@ -75,6 +75,7 @@ Scripts: `npm run build` (Vite → `dist/`), `npm run typecheck`, `npm run previ
 - Pago en caja (efectivo/tarjeta/transferencia) → nace la comanda.
 - Cocina actualiza sola cada 3s y avanza los estados.
 - Panel admin: ver/imprimir QR, crear mesas y liberar mesas.
+- **Cloudinary**: `/admin/productos` permite subir fotos de platos (subida firmada desde el servidor) y verlas en la carta.
 - PWA instalable.
 
 ## Probar el flujo

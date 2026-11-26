@@ -17,6 +17,7 @@ import {
   guardarSesion,
   leerSesion,
 } from '@/lib/api';
+import { urlDeImagen } from '@/lib/cloudinary';
 import type { Categoria, Pedido, Producto } from '@/lib/types';
 import { usePolling } from '@/lib/usePolling';
 
@@ -292,8 +293,16 @@ export function Mesa() {
               {categoria.productos.map((producto) => (
                 <article
                   key={producto.id}
-                  className="flex flex-col rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"
+                  className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
                 >
+                  {urlDeImagen(producto.imagenUrl) && (
+                    <img
+                      src={urlDeImagen(producto.imagenUrl)!}
+                      alt={producto.nombre}
+                      className="h-40 w-full object-cover"
+                    />
+                  )}
+                  <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="text-lg font-bold leading-tight">{producto.nombre}</h3>
                     <span className="shrink-0 text-lg font-bold text-slate-900">
@@ -329,6 +338,7 @@ export function Mesa() {
                   >
                     + Agregar al pedido
                   </button>
+                  </div>
                 </article>
               ))}
             </div>

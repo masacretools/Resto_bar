@@ -62,3 +62,18 @@ export interface Usuario {
 // La respuesta de las API Routes tiene la misma forma que un Pedido del cliente.
 export type ItemPedidoResumen = ItemPedido;
 export type PedidoResumen = Pedido;
+
+export interface ProductoAdmin extends Producto {
+  categoriaNombre: string;
+}
+
+export interface DatosProducto {
+  categoriaId: number;
+  nombre: string;
+  descripcion?: string | null;
+  ingredientes?: string | null;
+  precio: string;
+  alergenos?: string | null;
+  imagenUrl?: string | null;
+  disponible?: boolean;
+}

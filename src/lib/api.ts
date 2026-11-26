@@ -1,4 +1,5 @@
-import type { Categoria, Mesa, Pedido, Usuario } from './types';
+import type { Categoria, DatosProducto, Mesa, Pedido, ProductoAdmin, Usuario } from './types';
+import type { FirmaCloudinary } from './cloudinary';
 
 const CLAVE_SESION = 'mesa_sesion_';
 
@@ -118,6 +119,20 @@ export const api = {
     }),
   qrMesa: (tokenMesa: string) =>
     request<{ url: string; qr: string }>(`/api/mesas/${tokenMesa}/qr`),
+
+  firmarCloudinary: () => request<FirmaCloudinary>('/api/cloudinary/firmar'),
+
+  listarProductos: () => request<ProductoAdmin[]>('/api/productos'),
+  crearProducto: (datos: DatosProducto) =>
+    request<ProductoAdmin>('/api/productos', {
+      method: 'POST',
+      body: JSON.stringify(datos),
+    }),
+  actualizarProducto: (id: number, datos: Partial<DatosProducto>) =>
+    request<ProductoAdmin>(`/api/productos/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(datos),
+    }),
 };
 
 export const auth = {
