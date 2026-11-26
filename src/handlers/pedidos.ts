@@ -1,0 +1,144 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { desc, eq, inArray } from 'drizzle-orm';
+import { z } from 'zod';
+import { db } from '../db';
+import { mesas, pedidoDetalles, pedidos, productos } from '../db/schema';
+import { requiereAuth } from '../lib/auth';
+import { json, leerBody, param } from '../lib/http';
+import { obtenerPedidoResumen } from '../lib/pedidos';
+import { validarSesionMesa } from '../lib/sesion';
+
+const esquemaCrear = z.object({
+  token: z.string().min(1),
+  items: z
+    .array(
+      z.object({
+        productoId: z.number().int().positive(),
+        cantidad: z.number().int().positive().max(50),
+        notas: z.string().max(200).optional(),
+      }),
+    )
+    .min(1),
+});
+
+const esquemaEstado = z.object({
+  estado: z.enum(['recibido', 'en_preparacion', 'listo', 'entregado']),
+});
+
+export async function crearPedido(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const parsed = esquemaCrear.safeParse(await leerBody(req));
+  if (!parsed.success) return json(res, { error: 'Pedido no válido' }, 400);
+
+  const acceso = await validarSesionMesa(req, parsed.data.token);
+  if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
+
+  const ids = parsed.data.items.map((i) => i.productoId);
+  const prods = await db.select().from(productos).where(inArray(productos.id, ids));
+  const porId = new Map(prods.map((p) => [p.id, p]));
+
+  let total = 0;
+  const lineas: Array<{
+    productoId: number;
+    cantidad: number;
+    precioUnitario: string;
+    notas?: string;
+  }> = [];
+
+  for (const item of parsed.data.items) {
+    const producto = porId.get(item.productoId);
+    if (!producto || !producto.disponible) {
+      return json(res, { error: `El producto ${item.productoId} no está disponible` }, 400);
+    }
+    total += Number(producto.precio) * item.cantidad;
+    lineas.push({
+      productoId: producto.id,
+      cantidad: item.cantidad,
+      precioUnitario: producto.precio,
+      notas: item.notas,
+    });
+  }
+
+  const [pedido] = await db
+    .insert(pedidos)
+    .values({ mesaId: acceso.mesa.id, total: total.toFixed(2) })
+    .returning();
+  await db.insert(pedidoDetalles).values(lineas.map((l) => ({ ...l, pedidoId: pedido.id })));
+
+  json(res, await obtenerPedidoResumen(pedido.id), 201);
+}
+
+export async function pedidosDeMesa(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const acceso = await validarSesionMesa(req, param(req, 'token'));
+  if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
+
+  const rows = await db
+    .select({ id: pedidos.id })
+    .from(pedidos)
+    .where(eq(pedidos.mesaId, acceso.mesa.id))
+    .orderBy(desc(pedidos.id))
+    .limit(20);
+
+  const resumenes = await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)));
+  json(res, resumenes.filter(Boolean));
+}
+
+export async function pedidosPendientes(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const acceso = requiereAuth(req, ['cajero', 'admin']);
+  if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
+
+  const rows = await db
+    .select({ id: pedidos.id })
+    .from(pedidos)
+    .where(eq(pedidos.estado, 'pendiente_pago'))
+    .orderBy(pedidos.id);
+
+  json(res, (await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)))).filter(Boolean));
+}
+
+export async function pedidosCocina(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const acceso = requiereAuth(req, ['cocina', 'admin']);
+  if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
+
+  const rows = await db
+    .select({ id: pedidos.id })
+    .from(pedidos)
+    .where(inArray(pedidos.estado, ['pagado', 'recibido', 'en_preparacion', 'listo']))
+    .orderBy(pedidos.id);
+
+  json(res, (await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)))).filter(Boolean));
+}
+
+export async function getPedido(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const acceso = requiereAuth(req);
+  if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
+
+  const resumen = await obtenerPedidoResumen(Number(param(req, 'id')));
+  if (!resumen) return json(res, { error: 'Pedido no encontrado' }, 404);
+  json(res, resumen);
+}
+
+export async function cambiarEstado(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const acceso = requiereAuth(req, ['cocina', 'admin']);
+  if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
+
+  const parsed = esquemaEstado.safeParse(await leerBody(req));
+  if (!parsed.success) return json(res, { error: 'Estado no válido' }, 400);
+
+  const id = Number(param(req, 'id'));
+  const [pedido] = await db
+    .update(pedidos)
+    .set({ estado: parsed.data.estado })
+    .where(eq(pedidos.id, id))
+    .returning();
+
+  if (!pedido) return json(res, { error: 'Pedido no encontrado' }, 404);
+
+  if (parsed.data.estado === 'entregado') {
+    await db
+      .update(mesas)
+      .set({ bloqueada: false, sesionToken: null, bloqueadaEn: null })
+      .where(eq(mesas.id, pedido.mesaId));
+  }
+
+  json(res, await obtenerPedidoResumen(id));
+}

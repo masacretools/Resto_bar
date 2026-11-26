@@ -1,0 +1,11 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/((?!api/|manifest.webmanifest|icon.svg|sw.js).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
