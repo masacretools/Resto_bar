@@ -12,7 +12,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-export const rolEnum = pgEnum('rol', ['admin', 'cajero', 'cocina']);
+export const rolEnum = pgEnum('rol', ['admin', 'cajero', 'cocina', 'mozo']);
 
 export const estadoPedidoEnum = pgEnum('estado_pedido', [
   'pendiente_pago',

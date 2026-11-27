@@ -9,6 +9,7 @@ import { Cocina } from './pages/Cocina';
 import { Home } from './pages/Home';
 import { Login } from './pages/Login';
 import { Mesa } from './pages/Mesa';
+import { Mozos } from './pages/Mozos';
 import './globals.css';
 
 createRoot(document.getElementById('root')!).render(
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/mesa/:token" element={<Mesa />} />
         <Route path="/caja" element={<Caja />} />
         <Route path="/cocina" element={<Cocina />} />
+        <Route path="/salon" element={<Mozos />} />
         <Route path="/admin/mesas" element={<AdminMesas />} />
         <Route path="/admin/productos" element={<AdminProductos />} />
         <Route path="*" element={<Home />} />

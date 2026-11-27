@@ -98,8 +98,22 @@ Con la app desplegada, ejecuta la batería completa de pruebas (crea un pedido d
 APP_URL=https://resto-bar-38sw.vercel.app npm run test:smoke
 ```
 
-Verifica health, carta, ingredientes, login de los 3 roles, QR de mesas, bloqueo por sesión,
-pedido, pago, comanda en cocina, entrega, liberación de mesa y que el frontend sirva React.
+Verifica health, carta, ingredientes, login de los 4 roles (admin, caja, cocina y mozo),
+QR de mesas, bloqueo por sesión, pedido, pago, comanda en cocina, permisos del mozo
+(ve comandas y entrega, pero no cobra ni inicia preparación), entrega, liberación de mesa
+y que el frontend sirva React.
+
+## Roles
+
+| Rol | Ruta al entrar | Permisos |
+|---|---|---|
+| Admin | `/admin/mesas` | Todo |
+| Cajero | `/caja` | Cobrar pedidos y liberar mesas |
+| Cocina | `/cocina` | Ver comandas y avanzar estados |
+| Mozo | `/salon` | Ver comandas listas, marcar entregas y liberar mesas. **No cobra** |
+
+Si la BD ya existía antes de añadir el mozo, ejecuta `npm run db:seed` para crear el usuario
+`mozo@restaurante.com` / `123456` (y `npm run db:push` si el enum `rol` aún no lo incluye).
 
 ## Checklist
 

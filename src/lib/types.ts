@@ -1,4 +1,4 @@
-export type Rol = 'admin' | 'cajero' | 'cocina';
+export type Rol = 'admin' | 'cajero' | 'cocina' | 'mozo';
 
 export type EstadoPedido =
   | 'pendiente_pago'

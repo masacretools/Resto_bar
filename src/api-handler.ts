@@ -78,34 +78,57 @@ function segmentosDe(req: IncomingMessage): string[] {
   return url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
 }
 
-/** Handler Node compartido: lo usa Express en local y el adaptador en Vercel. */
-export function handler(req: IncomingMessage, res: ServerResponse): void | Promise<void> {
-  const segmentos = segmentosDe(req);
-  const metodo = req.method ?? 'GET';
-
-  for (const ruta of rutas) {
-    if (ruta.metodo !== metodo || ruta.partes.length !== segmentos.length) continue;
-
-    const params: Record<string, string> = {};
-    let coincide = true;
-
-    ruta.partes.forEach((parte, indice) => {
-      if (parte.startsWith(':')) {
-        params[parte.slice(1)] = segmentos[indice];
-      } else if (parte !== segmentos[indice]) {
-        coincide = false;
-      }
-    });
-
-    if (coincide) {
-      (req as ReqConExtra).params = params;
-      return ruta.handler(req, res);
-    }
-  }
-
-  res.statusCode = 404;
+function responderError(res: ServerResponse, error: unknown): void {
+  if (res.writableEnded) return;
+  const mensaje = error instanceof Error ? error.message : String(error);
+  const esRed = /fetch failed|ENOTFOUND|ETIMEDOUT|ConnectTimeout|ECONNRESET|database/i.test(mensaje);
+  const status = esRed ? 503 : 500;
+  console.error(`[api] respuesta ${status}:`, mensaje);
+  res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.end(JSON.stringify({ error: 'Ruta API no encontrada' }));
+  res.end(
+    JSON.stringify({
+      error: esRed
+        ? 'Base de datos no disponible temporalmente. Inténtalo de nuevo en unos segundos.'
+        : 'Error interno del servidor',
+    }),
+  );
+}
+
+/** Handler Node compartido: lo usa Express en local y el adaptador en Vercel. */
+export async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  try {
+    const segmentos = segmentosDe(req);
+    const metodo = req.method ?? 'GET';
+
+    for (const ruta of rutas) {
+      if (ruta.metodo !== metodo || ruta.partes.length !== segmentos.length) continue;
+
+      const params: Record<string, string> = {};
+      let coincide = true;
+
+      ruta.partes.forEach((parte, indice) => {
+        if (parte.startsWith(':')) {
+          params[parte.slice(1)] = segmentos[indice];
+        } else if (parte !== segmentos[indice]) {
+          coincide = false;
+        }
+      });
+
+      if (coincide) {
+        (req as ReqConExtra).params = params;
+        await ruta.handler(req, res);
+        return;
+      }
+    }
+
+    res.statusCode = 404;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.end(JSON.stringify({ error: 'Ruta API no encontrada' }));
+  } catch (error) {
+    // Un fallo de red con NeonDB no debe tumbar el proceso (ni el polling).
+    responderError(res, error);
+  }
 }
 
 /**

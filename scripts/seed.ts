@@ -16,6 +16,7 @@ async function main() {
       { nombre: 'Administrador', email: 'admin@restaurante.com', passwordHash, rol: 'admin' },
       { nombre: 'Cajero', email: 'caja@restaurante.com', passwordHash, rol: 'cajero' },
       { nombre: 'Cocina', email: 'cocina@restaurante.com', passwordHash, rol: 'cocina' },
+      { nombre: 'Mozo', email: 'mozo@restaurante.com', passwordHash, rol: 'mozo' },
     ])
     .onConflictDoNothing();
 
@@ -119,7 +120,7 @@ async function main() {
   const base = process.env.PUBLIC_WEB_URL ?? 'http://localhost:3000';
 
   console.log('✅ Seed listo.');
-  console.log('Usuarios: admin@restaurante.com / caja@restaurante.com / cocina@restaurante.com');
+  console.log('Usuarios: admin@restaurante.com / caja@restaurante.com / cocina@restaurante.com / mozo@restaurante.com');
   console.log('Contraseña para todos: 123456');
   console.log('\nQR de mesas (URL pública):');
   for (const mesa of todasLasMesas) {

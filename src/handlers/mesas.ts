@@ -24,7 +24,8 @@ export async function listarMesas(req: IncomingMessage, res: ServerResponse): Pr
 
 /** Devuelve todas las mesas con su QR en una sola llamada (ideal en serverless). */
 export async function todosLosQR(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const acceso = requiereAuth(req, ['admin']);
+  // Cualquier personal puede consultar el estado de las mesas (el mozo las atiende).
+  const acceso = requiereAuth(req);
   if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
 
   const filas = await db.select().from(mesas).orderBy(mesas.numero);
@@ -69,8 +70,9 @@ export async function crearMesa(req: IncomingMessage, res: ServerResponse): Prom
 
 export async function mesaDemo(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const activas = await db.select().from(mesas).orderBy(mesas.numero);
-  const mesa = activas.find((m) => m.activa && !m.bloqueada) ?? activas.find((m) => m.activa);
-  if (!mesa) return json(res, { error: 'No hay mesas disponibles' }, 404);
+  // Demo siempre elige una mesa libre; si todas están ocupadas, avisa.
+  const mesa = activas.find((m) => m.activa && !m.bloqueada);
+  if (!mesa) return json(res, { error: 'No hay mesas disponibles en este momento' }, 404);
 
   json(res, { numero: mesa.numero, token: mesa.token, url: urlPublica(req, mesa.token) });
 }
@@ -114,7 +116,8 @@ export async function abrirSesion(req: IncomingMessage, res: ServerResponse): Pr
 }
 
 export async function liberarMesa(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const acceso = requiereAuth(req, ['cajero', 'admin']);
+  // El mozo libera la mesa al retirar al comensal; caja y admin también pueden.
+  const acceso = requiereAuth(req, ['cajero', 'admin', 'mozo']);
   if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
 
   const mesa = await buscar(param(req, 'token'));

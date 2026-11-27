@@ -1,16 +1,19 @@
 
-import { LogOut } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Banknote, CreditCard, Landmark } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthGuard } from '@/components/AuthGuard';
-import { api, auth } from '@/lib/api';
+import { EmptyState, LiveBadge, PanelHeader } from '@/components/PanelHeader';
+import { api } from '@/lib/api';
 import type { Pedido } from '@/lib/types';
 import { usePolling } from '@/lib/usePolling';
 
-const metodos = ['efectivo', 'tarjeta', 'transferencia'] as const;
+const metodos = [
+  { id: 'efectivo', etiqueta: 'Efectivo', icono: Banknote, color: 'bg-emerald-600 hover:bg-emerald-700' },
+  { id: 'tarjeta', etiqueta: 'Tarjeta', icono: CreditCard, color: 'bg-sky-600 hover:bg-sky-700' },
+  { id: 'transferencia', etiqueta: 'Transferencia', icono: Landmark, color: 'bg-violet-600 hover:bg-violet-700' },
+] as const;
 
 function CajaScreen() {
-  const navigate = useNavigate();
   const [pendientes, setPendientes] = useState<Pedido[]>([]);
   const [cargando, setCargando] = useState(true);
   const [cobrando, setCobrando] = useState<number | null>(null);
@@ -33,7 +36,7 @@ function CajaScreen() {
   // Nuevos pedidos aparecen solos sin recargar.
   usePolling(() => void cargar(), 3000);
 
-  async function cobrar(pedido: Pedido, metodo: (typeof metodos)[number]) {
+  async function cobrar(pedido: Pedido, metodo: (typeof metodos)[number]['id']) {
     setCobrando(pedido.id);
     setError('');
     try {
@@ -46,94 +49,105 @@ function CajaScreen() {
     }
   }
 
-  function salir() {
-    auth.salir();
-    navigate('/login', { replace: true });
-  }
+  const totalCobrar = pendientes.reduce((suma, p) => suma + Number(p.total), 0);
 
   return (
-    <main className="min-h-screen bg-slate-50">
-      <header className="flex items-center justify-between bg-slate-900 px-6 py-5 text-white">
-        <div>
-          <p className="text-xs uppercase tracking-widest text-amber-300">Restaurante Sabores</p>
-          <h1 className="text-2xl font-bold">Caja</h1>
-        </div>
-        <button
-          type="button"
-          onClick={salir}
-          className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20"
-        >
-          <LogOut size={16} /> Salir
-        </button>
-      </header>
+    <main className="textura-nocturna grano min-h-screen text-crema">
+      <PanelHeader titulo="Caja" icono={<Banknote size={22} />} />
 
-      <section className="mx-auto max-w-5xl px-6 py-8">
-        <div className="mb-6 flex items-center justify-between">
+      <section className="mx-auto max-w-6xl px-5 py-8">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold">Pedidos por cobrar</h2>
-            <p className="text-sm text-slate-500">
-              {pendientes.length} {pendientes.length === 1 ? 'pedido' : 'pedidos'} esperando pago
+            <h2 className="font-display text-2xl font-bold tracking-tight text-crema">Pedidos por cobrar</h2>
+            <p className="mt-1 text-sm text-crema/50">
+              {pendientes.length} {pendientes.length === 1 ? 'pedido esperando' : 'pedidos esperando'} pago
+              {pendientes.length > 0 && ` · Total S/ ${totalCobrar.toFixed(2)}`}
             </p>
           </div>
-          <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-800">
-            En vivo
-          </span>
+          <LiveBadge texto="Actualización automática" />
         </div>
 
-        {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {error && (
+          <div className="mb-5 flex items-center gap-2 rounded-xl bg-red-500/10 p-3 text-sm font-medium text-red-300 ring-1 ring-red-500/30">
+            <span>⚠️</span> {error}
+          </div>
+        )}
 
         {cargando ? (
-          <p className="text-slate-500">Cargando...</p>
-        ) : pendientes.length === 0 ? (
-          <div className="rounded-2xl bg-white p-12 text-center shadow-sm ring-1 ring-slate-200">
-            <p className="text-4xl">✅</p>
-            <p className="mt-3 font-semibold">No hay pedidos pendientes</p>
-            <p className="mt-1 text-sm text-slate-500">
-              Cuando un comensal envíe su pedido aparecerá aquí automáticamente.
-            </p>
+          <div className="grid gap-5 md:grid-cols-2">
+            {[1, 2].map((n) => (
+              <div key={n} className="h-64 animate-pulse rounded-3xl bg-crema/5 ring-1 ring-ambar/10" />
+            ))}
           </div>
+        ) : pendientes.length === 0 ? (
+          <EmptyState
+            emoji="✅"
+            titulo="Todo al día"
+            texto="No hay pedidos pendientes. Cuando un comensal envíe su pedido aparecerá aquí automáticamente."
+          />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             {pendientes.map((pedido) => (
-              <article key={pedido.id} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="text-lg font-bold">Pedido #{pedido.id}</h3>
-                    <p className="text-sm text-slate-500">Mesa {pedido.mesaNumero}</p>
+              <article
+                key={pedido.id}
+                className="borde-dorado overflow-hidden rounded-3xl bg-carbon/70 shadow-sm transition hover:bg-carbon"
+              >
+                <div className="flex items-center justify-between border-b border-ambar/15 bg-ambar/5 px-5 py-4">
+                  <div className="flex items-center gap-3">
+                    <div className="grid h-10 w-10 place-items-center rounded-xl bg-ambar/15 text-sm font-extrabold text-ambar">
+                      #{pedido.id}
+                    </div>
+                    <div>
+                      <p className="font-display text-sm font-bold">Pedido #{pedido.id}</p>
+                      <p className="text-xs text-crema/50">Mesa {pedido.mesaNumero}</p>
+                    </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs text-slate-400">Total</p>
-                    <p className="text-xl font-bold">S/ {pedido.total}</p>
+                    <p className="text-[10px] uppercase tracking-widest text-crema/40">Total</p>
+                    <p className="text-2xl font-extrabold text-ambar">S/ {pedido.total}</p>
                   </div>
                 </div>
 
-                <ul className="mt-4 space-y-1 border-y border-slate-100 py-3 text-sm">
-                  {pedido.items.map((item) => (
-                    <li key={item.id} className="flex justify-between">
-                      <span>
-                        {item.cantidad} × {item.productoNombre}
-                      </span>
-                      <span className="text-slate-500">S/ {item.precioUnitario}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="px-5 py-4">
+                  <ul className="space-y-2">
+                    {pedido.items.map((item) => (
+                      <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
+                        <span className="flex items-center gap-2 text-crema/80">
+                          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ambar/15 text-xs font-bold text-ambar">
+                            {item.cantidad}
+                          </span>
+                          {item.productoNombre}
+                        </span>
+                        <span className="font-semibold text-crema">S/ {item.precioUnitario}</span>
+                      </li>
+                    ))}
+                  </ul>
 
-                <p className="mt-3 text-xs font-medium text-amber-700">
-                  ⚠️ La comanda no llega a cocina hasta registrar el pago.
-                </p>
+                  <p className="mt-4 flex items-start gap-2 rounded-xl bg-ambar/10 p-2.5 text-xs font-medium text-ambar/90 ring-1 ring-ambar/20">
+                    <span>⚠️</span> La comanda no llega a cocina hasta registrar el pago.
+                  </p>
 
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {metodos.map((metodo) => (
-                    <button
-                      key={metodo}
-                      type="button"
-                      disabled={cobrando === pedido.id}
-                      onClick={() => cobrar(pedido, metodo)}
-                      className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold capitalize text-white hover:bg-slate-700 disabled:opacity-50"
-                    >
-                      {cobrando === pedido.id ? 'Cobrando...' : `Cobrar ${metodo}`}
-                    </button>
-                  ))}
+                  <div className="mt-4 grid grid-cols-3 gap-2">
+                    {metodos.map((metodo) => {
+                      const Icono = metodo.icono;
+                      return (
+                        <button
+                          key={metodo.id}
+                          type="button"
+                          disabled={cobrando === pedido.id}
+                          onClick={() => cobrar(pedido, metodo.id)}
+                          className={`flex flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-xs font-bold text-white transition disabled:opacity-50 ${metodo.color}`}
+                        >
+                          {cobrando === pedido.id ? (
+                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                          ) : (
+                            <Icono size={18} />
+                          )}
+                          {cobrando === pedido.id ? 'Cobrando' : metodo.etiqueta}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </article>
             ))}

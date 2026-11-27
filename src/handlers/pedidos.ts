@@ -96,7 +96,7 @@ export async function pedidosPendientes(req: IncomingMessage, res: ServerRespons
 }
 
 export async function pedidosCocina(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const acceso = requiereAuth(req, ['cocina', 'admin']);
+  const acceso = requiereAuth(req, ['cocina', 'admin', 'mozo']);
   if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
 
   const rows = await db
@@ -118,11 +118,16 @@ export async function getPedido(req: IncomingMessage, res: ServerResponse): Prom
 }
 
 export async function cambiarEstado(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const acceso = requiereAuth(req, ['cocina', 'admin']);
+  const acceso = requiereAuth(req, ['cocina', 'admin', 'mozo']);
   if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
 
   const parsed = esquemaEstado.safeParse(await leerBody(req));
   if (!parsed.success) return json(res, { error: 'Estado no válido' }, 400);
+
+  // El mozo solo entrega pedidos ya listos; no puede iniciar la preparación.
+  if (acceso.usuario.rol === 'mozo' && parsed.data.estado !== 'entregado') {
+    return json(res, { error: 'El mozo solo puede marcar pedidos como entregados' }, 403);
+  }
 
   const id = Number(param(req, 'id'));
   const [pedido] = await db

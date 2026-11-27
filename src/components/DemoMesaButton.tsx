@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 
-export function DemoMesaButton() {
+export function DemoMesaButton({ oscuro = false }: { oscuro?: boolean }) {
   const navigate = useNavigate();
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
@@ -26,12 +26,16 @@ export function DemoMesaButton() {
         type="button"
         onClick={abrir}
         disabled={cargando}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 font-semibold text-slate-900 transition hover:bg-amber-300 disabled:opacity-50"
+        className={`flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold transition disabled:opacity-50 ${
+          oscuro
+            ? 'bg-nocturno text-ambar hover:bg-carbon'
+            : 'bg-ambar text-nocturno hover:bg-amber-300'
+        }`}
       >
         {cargando ? 'Abriendo...' : 'Probar la carta'}
         <ArrowRight size={17} />
       </button>
-      {error && <p className="mt-2 text-center text-xs text-red-300">{error}</p>}
+      {error && <p className="mt-2 text-center text-xs text-red-400">{error}</p>}
     </div>
   );
 }

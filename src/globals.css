@@ -3,11 +3,60 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
+  --nocturno: #0a0908;
+  --carbón: #14110f;
+  --ámbar: #e9b44c;
+  --crema: #f5ead8;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-nocturno text-crema antialiased;
+}
+
+/* Tipografía de editorial gastronómica: serif para titulares. */
+.font-display {
+  font-family: 'Georgia', 'Times New Roman', serif;
+  font-feature-settings: 'liga', 'kern';
+}
+
+.textura-nocturna {
+  background-image:
+    radial-gradient(ellipse 70% 50% at 50% -10%, rgba(233, 180, 76, 0.18), transparent 70%),
+    radial-gradient(circle at 85% 20%, rgba(233, 180, 76, 0.06), transparent 35%),
+    linear-gradient(180deg, #0a0908 0%, #14110f 55%, #0a0908 100%);
+}
+
+.grano {
+  position: relative;
+}
+.grano::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.borde-dorado {
+  box-shadow: inset 0 0 0 1px rgba(233, 180, 76, 0.22);
+}
+
+.brillo-ambar {
+  box-shadow: 0 10px 40px -12px rgba(233, 180, 76, 0.45);
+}
+
+@keyframes parpadeo-luz {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.luz-parpadeante {
+  animation: parpadeo-luz 4s ease-in-out infinite;
 }
 
 @media print {

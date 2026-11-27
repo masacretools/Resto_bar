@@ -1,7 +1,8 @@
-import { ImagePlus, Link as LinkIcon, Plus, Save } from 'lucide-react';
+import { ChefHat, ImagePlus, Link as LinkIcon, Plus, Save } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthGuard } from '@/components/AuthGuard';
+import { PanelHeader } from '@/components/PanelHeader';
 import { api } from '@/lib/api';
 import { subirImagen, urlDeImagen } from '@/lib/cloudinary';
 import type { Categoria, DatosProducto, ProductoAdmin } from '@/lib/types';
@@ -56,12 +57,12 @@ function Campo({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-medium text-slate-500">{etiqueta}</span>
+      <span className="text-xs font-medium text-crema/50">{etiqueta}</span>
       <input
         type={tipo}
         value={valor}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
+        className="mt-1 w-full rounded-lg border border-ambar/25 bg-nocturno px-3 py-2 text-sm text-crema outline-none focus:border-ambar"
       />
     </label>
   );
@@ -112,19 +113,19 @@ function Editor({
   const vistaPrevia = archivo ? URL.createObjectURL(archivo) : urlDeImagen(form.imagenUrl);
 
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <div className="borde-dorado rounded-2xl bg-carbon/70 p-5 shadow-sm">
       <h3 className="mb-4 text-lg font-bold">{titulo}</h3>
 
       <div className="grid gap-4 md:grid-cols-[160px_1fr]">
         <div>
-          <div className="grid h-36 place-items-center overflow-hidden rounded-xl bg-slate-100 text-4xl">
+          <div className="grid h-36 place-items-center overflow-hidden rounded-xl bg-ambar/10 text-4xl">
             {vistaPrevia ? (
               <img src={vistaPrevia} alt="Vista previa" className="h-full w-full object-cover" />
             ) : (
               '🍽️'
             )}
           </div>
-          <label className="mt-2 flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-slate-900 py-2 text-xs font-semibold text-white hover:bg-slate-700">
+          <label className="mt-2 flex cursor-pointer items-center justify-center gap-1 rounded-lg bg-ambar py-2 text-xs font-semibold text-nocturno hover:bg-amber-300">
             <ImagePlus size={14} /> Elegir foto
             <input
               type="file"
@@ -137,11 +138,11 @@ function Editor({
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="text-xs font-medium text-slate-500">Categoría</span>
+            <span className="text-xs font-medium text-crema/50">Categoría</span>
             <select
               value={form.categoriaId}
               onChange={(e) => actualizar('categoriaId', Number(e.target.value))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
+              className="mt-1 w-full rounded-lg border border-ambar/25 bg-nocturno px-3 py-2 text-sm text-crema outline-none focus:border-ambar"
             >
               {categorias.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -200,7 +201,7 @@ function Editor({
         type="button"
         onClick={guardar}
         disabled={guardando}
-        className="mt-4 flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+        className="mt-4 flex items-center gap-2 rounded-xl bg-ambar px-5 py-2.5 text-sm font-semibold text-nocturno hover:bg-amber-300 disabled:opacity-50"
       >
         <Save size={16} /> {guardando ? 'Guardando...' : 'Guardar producto'}
       </button>
@@ -243,42 +244,40 @@ function Productos() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50">
-      <header className="bg-slate-900 px-6 py-5 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs uppercase tracking-widest text-amber-300">Restaurante Sabores</p>
-            <h1 className="text-2xl font-bold">Productos e imágenes</h1>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/admin/mesas" className="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20">
+    <main className="textura-nocturna grano min-h-screen text-crema">
+      <PanelHeader
+        titulo="Productos e imágenes"
+        icono={<ChefHat size={22} />}
+        otro={
+          <>
+            <Link to="/admin/mesas" className="hidden rounded-lg bg-crema/5 px-3 py-2 text-sm font-medium text-crema/80 hover:bg-ambar/10 hover:text-ambar sm:block">
               QR de mesas
             </Link>
-            <Link to="/caja" className="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20">
+            <Link to="/caja" className="hidden rounded-lg bg-crema/5 px-3 py-2 text-sm font-medium text-crema/80 hover:bg-ambar/10 hover:text-ambar sm:block">
               Caja
             </Link>
-            <Link to="/cocina" className="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20">
+            <Link to="/cocina" className="hidden rounded-lg bg-crema/5 px-3 py-2 text-sm font-medium text-crema/80 hover:bg-ambar/10 hover:text-ambar sm:block">
               Cocina
             </Link>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       <section className="mx-auto max-w-5xl px-6 py-8">
         <div className="mb-6 flex items-center justify-between">
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-crema/50">
             {productos.length} platos · las fotos se guardan en Cloudinary
           </p>
           <button
             type="button"
             onClick={() => setCreando((v) => !v)}
-            className="flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-amber-300"
+            className="flex items-center gap-2 rounded-xl bg-ambar px-4 py-2 text-sm font-semibold text-nocturno hover:bg-amber-300"
           >
             <Plus size={16} /> {creando ? 'Cancelar' : 'Nuevo producto'}
           </button>
         </div>
 
-        {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {error && <p className="mb-4 rounded-lg bg-red-500/10 p-3 text-sm text-red-300 ring-1 ring-red-500/30">{error}</p>}
 
         {creando && (
           <div className="mb-6">
@@ -295,7 +294,7 @@ function Productos() {
         )}
 
         {cargando ? (
-          <p className="text-slate-500">Cargando productos...</p>
+          <p className="text-crema/50">Cargando productos...</p>
         ) : (
           <div className="space-y-5">
             {productos.map((producto) => (

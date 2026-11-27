@@ -7,5 +7,12 @@ export function apiRouter(req: Request, res: Response, next: NextFunction): void
   // Express expone la query en req.query y Vite puede reescribir req.url;
   // el handler la necesita completa para leer parámetros como ?url=.
   (req as typeof req & { url: string }).url = req.originalUrl;
-  return apiHandler(req, res);
+  // El handler ya captura errores de BD; este catch evita que cualquier otra
+  // excepción sincrónica tumbe el servidor de desarrollo.
+  return Promise.resolve(apiHandler(req, res)).catch((error) => {
+    console.error('[api-router]', error);
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Error interno del servidor' });
+    }
+  });
 }

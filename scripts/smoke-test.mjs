@@ -62,7 +62,11 @@ try {
   const admin = await login('admin@restaurante.com');
   const cajero = await login('caja@restaurante.com');
   const cocina = await login('cocina@restaurante.com');
-  verificar('login de los 3 roles', Boolean(admin && cajero && cocina));
+  const mozo = await login('mozo@restaurante.com');
+  verificar('login de los 4 roles', Boolean(admin && cajero && cocina && mozo));
+
+  const cobroMozo = await pedir('/api/pedidos/pendientes', { headers: bearer(mozo) });
+  verificar('mozo no puede cobrar', cobroMozo.status === 403, `HTTP ${cobroMozo.status}`);
 
   const qr = await pedir('/api/mesas/qr-todos', { headers: bearer(admin) });
   const mesas = Array.isArray(qr.data) ? qr.data : [];
@@ -118,6 +122,14 @@ try {
     'comanda visible en cocina',
     (cocinaR.data ?? []).some((p) => p.id === pedido.data?.id),
   );
+
+  const salonR = await pedir('/api/pedidos/cocina', { headers: bearer(mozo) });
+  verificar('mozo ve las comandas', salonR.status === 200, `HTTP ${salonR.status}`);
+  const cambioMozo = await pedir(`/api/pedidos/${pedido.data?.id}/estado`, {
+    method: 'PATCH', headers: bearer(mozo),
+    body: JSON.stringify({ estado: 'en_preparacion' }),
+  });
+  verificar('mozo no puede iniciar preparación', cambioMozo.status === 403, `HTTP ${cambioMozo.status}`);
 
   const entrega = await pedir(`/api/pedidos/${pedido.data?.id}/estado`, {
     method: 'PATCH',

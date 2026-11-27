@@ -48,7 +48,7 @@ import {
   timestamp,
   varchar
 } from "drizzle-orm/pg-core";
-var rolEnum = pgEnum("rol", ["admin", "cajero", "cocina"]);
+var rolEnum = pgEnum("rol", ["admin", "cajero", "cocina", "mozo"]);
 var estadoPedidoEnum = pgEnum("estado_pedido", [
   "pendiente_pago",
   "pagado",
@@ -351,7 +351,7 @@ async function listarMesas(req, res) {
   json(res, await db.select().from(mesas).orderBy(mesas.numero));
 }
 async function todosLosQR(req, res) {
-  const acceso = requiereAuth(req, ["admin"]);
+  const acceso = requiereAuth(req);
   if (!acceso.ok)
     return json(res, { error: acceso.error }, acceso.status);
   const filas = await db.select().from(mesas).orderBy(mesas.numero);
@@ -389,9 +389,9 @@ async function crearMesa(req, res) {
 }
 async function mesaDemo(req, res) {
   const activas = await db.select().from(mesas).orderBy(mesas.numero);
-  const mesa = activas.find((m) => m.activa && !m.bloqueada) ?? activas.find((m) => m.activa);
+  const mesa = activas.find((m) => m.activa && !m.bloqueada);
   if (!mesa)
-    return json(res, { error: "No hay mesas disponibles" }, 404);
+    return json(res, { error: "No hay mesas disponibles en este momento" }, 404);
   json(res, { numero: mesa.numero, token: mesa.token, url: urlPublica(req, mesa.token) });
 }
 async function getMesa(req, res) {
@@ -424,7 +424,7 @@ async function abrirSesion(req, res) {
   json(res, { sesionToken, numero: mesa.numero });
 }
 async function liberarMesa(req, res) {
-  const acceso = requiereAuth(req, ["cajero", "admin"]);
+  const acceso = requiereAuth(req, ["cajero", "admin", "mozo"]);
   if (!acceso.ok)
     return json(res, { error: acceso.error }, acceso.status);
   const mesa = await buscar(param(req, "token"));
@@ -593,7 +593,7 @@ async function pedidosPendientes(req, res) {
   json(res, (await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)))).filter(Boolean));
 }
 async function pedidosCocina(req, res) {
-  const acceso = requiereAuth(req, ["cocina", "admin"]);
+  const acceso = requiereAuth(req, ["cocina", "admin", "mozo"]);
   if (!acceso.ok)
     return json(res, { error: acceso.error }, acceso.status);
   const rows = await db.select({ id: pedidos.id }).from(pedidos).where(inArray(pedidos.estado, ["pagado", "recibido", "en_preparacion", "listo"])).orderBy(pedidos.id);
@@ -609,12 +609,15 @@ async function getPedido(req, res) {
   json(res, resumen);
 }
 async function cambiarEstado(req, res) {
-  const acceso = requiereAuth(req, ["cocina", "admin"]);
+  const acceso = requiereAuth(req, ["cocina", "admin", "mozo"]);
   if (!acceso.ok)
     return json(res, { error: acceso.error }, acceso.status);
   const parsed = esquemaEstado.safeParse(await leerBody(req));
   if (!parsed.success)
     return json(res, { error: "Estado no v\xE1lido" }, 400);
+  if (acceso.usuario.rol === "mozo" && parsed.data.estado !== "entregado") {
+    return json(res, { error: "El mozo solo puede marcar pedidos como entregados" }, 403);
+  }
   const id = Number(param(req, "id"));
   const [pedido] = await db.update(pedidos).set({ estado: parsed.data.estado }).where(eq7(pedidos.id, id)).returning();
   if (!pedido)
@@ -720,29 +723,49 @@ function segmentosDe(req) {
   const url2 = new URL(req.url ?? "/", "http://localhost");
   return url2.pathname.replace(/^\/api\/?/, "").split("/").filter(Boolean);
 }
-function handler(req, res) {
-  const segmentos = segmentosDe(req);
-  const metodo = req.method ?? "GET";
-  for (const ruta of rutas) {
-    if (ruta.metodo !== metodo || ruta.partes.length !== segmentos.length)
-      continue;
-    const params = {};
-    let coincide = true;
-    ruta.partes.forEach((parte, indice) => {
-      if (parte.startsWith(":")) {
-        params[parte.slice(1)] = segmentos[indice];
-      } else if (parte !== segmentos[indice]) {
-        coincide = false;
-      }
-    });
-    if (coincide) {
-      req.params = params;
-      return ruta.handler(req, res);
-    }
-  }
-  res.statusCode = 404;
+function responderError(res, error) {
+  if (res.writableEnded)
+    return;
+  const mensaje = error instanceof Error ? error.message : String(error);
+  const esRed = /fetch failed|ENOTFOUND|ETIMEDOUT|ConnectTimeout|ECONNRESET|database/i.test(mensaje);
+  const status = esRed ? 503 : 500;
+  console.error(`[api] respuesta ${status}:`, mensaje);
+  res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.end(JSON.stringify({ error: "Ruta API no encontrada" }));
+  res.end(
+    JSON.stringify({
+      error: esRed ? "Base de datos no disponible temporalmente. Int\xE9ntalo de nuevo en unos segundos." : "Error interno del servidor"
+    })
+  );
+}
+async function handler(req, res) {
+  try {
+    const segmentos = segmentosDe(req);
+    const metodo = req.method ?? "GET";
+    for (const ruta of rutas) {
+      if (ruta.metodo !== metodo || ruta.partes.length !== segmentos.length)
+        continue;
+      const params = {};
+      let coincide = true;
+      ruta.partes.forEach((parte, indice) => {
+        if (parte.startsWith(":")) {
+          params[parte.slice(1)] = segmentos[indice];
+        } else if (parte !== segmentos[indice]) {
+          coincide = false;
+        }
+      });
+      if (coincide) {
+        req.params = params;
+        await ruta.handler(req, res);
+        return;
+      }
+    }
+    res.statusCode = 404;
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.end(JSON.stringify({ error: "Ruta API no encontrada" }));
+  } catch (error) {
+    responderError(res, error);
+  }
 }
 var fetchWeb = async (request) => {
   const url2 = new URL(request.url);

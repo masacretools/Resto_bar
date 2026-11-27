@@ -1,8 +1,9 @@
 
-import { ArrowLeft, Printer } from 'lucide-react';
+import { ChefHat, CreditCard, Globe, Plus, Printer, QrCode } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthGuard } from '@/components/AuthGuard';
+import { PanelHeader } from '@/components/PanelHeader';
 import { api } from '@/lib/api';
 import type { MesaConQR } from '@/lib/types';
 
@@ -66,55 +67,48 @@ function AdministrarMesas() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50">
-      <header className="bg-slate-900 px-6 py-5 text-white no-print">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs uppercase tracking-widest text-amber-300">Restaurante Sabores</p>
-            <h1 className="text-2xl font-bold">QR de mesas</h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/caja"
-              className="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20"
-            >
-              Ir a caja
-            </Link>
-            <Link
-              to="/cocina"
-              className="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20"
-            >
-              Ir a cocina
-            </Link>
-            <Link
-              to="/admin/productos"
-              className="rounded-lg bg-amber-400 px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-amber-300"
-            >
-              Productos e imágenes
-            </Link>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="flex items-center gap-2 rounded-lg bg-amber-400 px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-amber-300"
-            >
-              <Printer size={16} /> Imprimir QRs
-            </button>
-          </div>
-        </div>
-      </header>
+    <main className="textura-nocturna grano min-h-screen text-crema">
+      <div className="no-print">
+        <PanelHeader
+          titulo="QR de mesas"
+          icono={<QrCode size={22} />}
+          otro={
+            <>
+              <Link to="/caja" className="hidden items-center gap-2 rounded-lg bg-crema/5 px-3 py-2 text-sm font-medium text-crema/80 hover:bg-ambar/10 hover:text-ambar sm:flex">
+                <CreditCard size={15} /> Caja
+              </Link>
+              <Link to="/cocina" className="hidden items-center gap-2 rounded-lg bg-crema/5 px-3 py-2 text-sm font-medium text-crema/80 hover:bg-ambar/10 hover:text-ambar sm:flex">
+                <ChefHat size={15} /> Cocina
+              </Link>
+              <Link to="/salon" className="hidden items-center gap-2 rounded-lg bg-crema/5 px-3 py-2 text-sm font-medium text-crema/80 hover:bg-ambar/10 hover:text-ambar sm:flex">
+                <QrCode size={15} /> Salón
+              </Link>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="flex items-center gap-2 rounded-lg bg-amber-400 px-3 py-2 text-sm font-bold text-slate-900 hover:bg-amber-300"
+              >
+                <Printer size={16} /> Imprimir
+              </button>
+            </>
+          }
+        />
+      </div>
 
-      <section className="mx-auto max-w-6xl px-6 py-8">
+      <section className="mx-auto max-w-6xl px-5 py-8">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4 no-print">
           <div>
-            <h2 className="text-xl font-bold">Mesas ({mesas.length})</h2>
-            <p className="text-sm text-slate-500">
-              Muestra este QR al comensal o imprímelo y ponlo en la mesa.
+            <h2 className="font-display text-2xl font-bold tracking-tight text-crema">
+              Mesas <span className="text-crema/40">({mesas.length})</span>
+            </h2>
+            <p className="mt-1 text-sm text-crema/50">
+              Muestra el QR al comensal o imprímelo y ponlo en la mesa.
             </p>
           </div>
 
           <form onSubmit={crear} className="flex items-end gap-2">
             <div>
-              <label htmlFor="numero" className="block text-xs font-medium text-slate-600">
+              <label htmlFor="numero" className="block text-xs font-bold uppercase tracking-wide text-crema/45">
                 Nueva mesa
               </label>
               <input
@@ -122,15 +116,15 @@ function AdministrarMesas() {
                 value={numero}
                 onChange={(e) => setNumero(e.target.value)}
                 placeholder="Ej. 11"
-                className="mt-1 rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-slate-900"
+                className="mt-1 rounded-xl border border-ambar/25 bg-carbon px-3 py-2.5 text-sm text-crema outline-none placeholder:text-crema/30 focus:border-ambar"
               />
             </div>
             <button
               type="submit"
               disabled={creando}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-700 disabled:opacity-50"
             >
-              {creando ? 'Creando...' : 'Crear'}
+              <Plus size={16} /> {creando ? 'Creando...' : 'Crear'}
             </button>
           </form>
         </div>
@@ -138,53 +132,58 @@ function AdministrarMesas() {
         {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
         {cargando ? (
-          <p className="text-slate-500">Cargando QRs...</p>
+          <p className="text-crema/50">Cargando QRs...</p>
         ) : (
           <div id="imprimir-qr" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {mesas.map((mesa) => (
               <article
                 key={mesa.id}
-                className="rounded-2xl bg-white p-5 text-center shadow-sm ring-1 ring-slate-200"
+                className="borde-dorado overflow-hidden rounded-3xl bg-carbon/70 text-center shadow-sm"
               >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold">Mesa {mesa.numero}</h3>
+                <div className="flex items-center justify-between border-b border-ambar/15 bg-ambar/5 px-5 py-3">
+                  <div className="flex items-center gap-2">
+                    <QrCode size={16} className="text-ambar" />
+                    <h3 className="font-extrabold">Mesa {mesa.numero}</h3>
+                  </div>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
                       mesa.bloqueada
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-emerald-100 text-emerald-800'
+                        ? 'bg-amber-400 text-amber-950'
+                        : 'bg-emerald-400 text-emerald-950'
                     }`}
                   >
                     {mesa.bloqueada ? 'Ocupada' : 'Libre'}
                   </span>
                 </div>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={mesa.qr}
-                  alt={`QR de la mesa ${mesa.numero}`}
-                  className="mx-auto my-4 h-40 w-40"
-                />
-                <p className="break-all text-[10px] leading-tight text-slate-400 no-print">
-                  {mesa.url}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => liberar(mesa)}
-                  disabled={!mesa.bloqueada || liberando === mesa.token}
-                  className="mt-3 w-full rounded-lg bg-slate-100 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 no-print"
-                >
-                  {liberando === mesa.token ? 'Liberando...' : 'Liberar mesa'}
-                </button>
+                <div className="px-5 py-5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={mesa.qr}
+                    alt={`QR de la mesa ${mesa.numero}`}
+                    className="mx-auto h-44 w-44 rounded-xl bg-white p-1"
+                  />
+                  <p className="mt-3 break-all text-[10px] leading-tight text-crema/35 no-print">
+                    {mesa.url}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => liberar(mesa)}
+                    disabled={!mesa.bloqueada || liberando === mesa.token}
+                    className="mt-3 w-full rounded-xl bg-crema/5 py-2 text-xs font-bold text-crema/70 hover:bg-ambar/10 hover:text-ambar disabled:cursor-not-allowed disabled:opacity-40 no-print"
+                  >
+                    {liberando === mesa.token ? 'Liberando...' : 'Liberar mesa'}
+                  </button>
+                </div>
               </article>
             ))}
           </div>
         )}
 
-        <div className="mt-8 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 no-print">
-          <label htmlFor="dominio" className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <ArrowLeft size={14} /> Dominio para los QR
+        <div className="borde-dorado mt-8 rounded-3xl bg-carbon/70 p-5 shadow-sm no-print">
+          <label htmlFor="dominio" className="flex items-center gap-2 text-sm font-bold text-slate-800">
+            <Globe size={16} className="text-amber-600" /> Dominio para los QR
           </label>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-crema/50">
             Los QRs apuntan aquí. Usa el dominio de Vercel (nunca <code>localhost</code>) para que se
             puedan escanear desde el celular.
           </p>
@@ -194,7 +193,7 @@ function AdministrarMesas() {
               value={dominio}
               onChange={(e) => cambiarDominio(e.target.value)}
               placeholder="https://tu-app.vercel.app"
-              className="min-w-[280px] flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
+              className="min-w-[280px] flex-1 rounded-lg border border-ambar/25 bg-nocturno px-3 py-2 text-sm text-crema outline-none focus:border-ambar"
             />
             <button
               type="button"
