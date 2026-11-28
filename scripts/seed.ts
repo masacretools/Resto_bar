@@ -5,24 +5,24 @@ import { eq } from 'drizzle-orm';
 import { db } from '../src/db';
 import { categorias, mesas, productos, usuarios } from '../src/db/schema';
 
-/** Fotos de Unsplash (URLs estables). Solo los platos/cócteles más representativos llevan imagen. */
-const img = (id: string) =>
-  `https://images.unsplash.com/${id}?w=600&h=420&fit=crop&auto=format&q=80`;
-
+/**
+ * Fotos reales de Wikimedia Commons, elegidas y revisadas visualmente para que
+ * coincidan con el nombre del plato/cóctel. Solo los más representativos llevan
+ * imagen; el resto muestra el emoji de la categoría.
+ * Se usa el thumbnail de 960px para no cargar originales pesados.
+ */
 const FOTOS = {
-  ceviche: img('photo-1519708227418-c8fd9a32b7a2'),
-  papaRellena: img('photo-1601050690597-df0568f70950'),
-  causa: img('photo-1540189549336-e6e99c3679fe'),
-  anticuchos: img('photo-1529193591184-b1d58069ecdd'),
-  lomoSaltado: img('photo-1544025162-d76694265947'),
-  ajiaco: img('photo-1547592180-85f173990554'),
-  cremaVolta: img('photo-1488477181946-6428a0291777'),
-  brownie: img('photo-1606313564200-e75d5e30476c'),
-  piscoSour: img('photo-1470337458703-46ad1756a187'),
-  mojito: img('photo-1551538827-9c037cb4f32a'),
-  margarita: img('photo-1513558161293-cdaf765ed2fd'),
-  negroni: img('photo-1551024709-8f23befc6f87'),
-  sangria: img('photo-1556679343-c7306c1976bc'),
+  ceviche: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Ceviche_del_Per%C3%BA.jpg/960px-Ceviche_del_Per%C3%BA.jpg',
+  papaRellena: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Peru_PapasRellenas2.jpg/960px-Peru_PapasRellenas2.jpg',
+  causa: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Causa_Rellena.jpg/960px-Causa_Rellena.jpg',
+  anticuchos: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Anticucho_del_Per%C3%BA.JPG/960px-Anticucho_del_Per%C3%BA.JPG',
+  lomoSaltado: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Lomo_saltado_peruano.jpg/960px-Lomo_saltado_peruano.jpg',
+  brownie: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Chocolate_brownies_without_table.jpg/960px-Chocolate_brownies_without_table.jpg',
+  piscoSour: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Pisco_Sour_2.jpg/960px-Pisco_Sour_2.jpg',
+  mojito: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Cocktail_Mojito.jpg/960px-Cocktail_Mojito.jpg',
+  margarita: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/MargaritaReal.jpg/960px-MargaritaReal.jpg',
+  negroni: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Negroni_served_in_Vancouver_BC.jpg/960px-Negroni_served_in_Vancouver_BC.jpg',
+  sangria: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Sangria_001.jpg/960px-Sangria_001.jpg',
 };
 
 async function main() {
@@ -144,7 +144,6 @@ async function main() {
       ingredientes: 'Pollo, papa nativa, ají amarillo, cebolla, ajo, huacatay, caldo',
       precio: '36.00',
       alergenos: null,
-      imagenUrl: FOTOS.ajiaco,
     },
     {
       categoriaId: id('Platos principales'),
@@ -203,7 +202,6 @@ async function main() {
       ingredientes: 'Crema de leche, dulce de leche, maní, azúcar',
       precio: '16.00',
       alergenos: 'Lácteos, maní',
-      imagenUrl: FOTOS.cremaVolta,
     },
     {
       categoriaId: id('Postres'),
@@ -355,7 +353,8 @@ async function main() {
           ingredientes: producto.ingredientes,
           precio: producto.precio,
           alergenos: producto.alergenos,
-          ...(producto.imagenUrl ? { imagenUrl: producto.imagenUrl } : {}),
+          // Sincroniza también la foto (null quita imágenes incorrectas anteriores).
+          imagenUrl: producto.imagenUrl ?? null,
         })
         .where(eq(productos.id, existente.id));
     } else {

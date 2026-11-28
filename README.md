@@ -96,7 +96,7 @@ Scripts: `npm run build` (Vite → `dist/`), `npm run typecheck`, `npm run previ
 
 - Carta con descripción, **ingredientes**, alérgenos, filtros y buscador.
 - 6 categorías (Entradas, Platos principales, Postres, **Cócteles**, Bebidas y Cervezas) y 30 productos.
-  Los platos y cócteles más representativos llevan foto de Unsplash; los demás muestran un emoji.
+  Los 11 platos y cócteles más representativos llevan foto real de Wikimedia Commons (revisadas una por una para que coincidan con el nombre); los demás muestran un emoji.
   `/admin/productos` permite cambiar cualquier foto por una subida a Cloudinary o por una URL.
 - **QR con sesión**: el primero que escanea toma la mesa; otros reciben 409 "Mesa ocupada".
 - Pago en caja (efectivo/tarjeta/transferencia) → nace la comanda.

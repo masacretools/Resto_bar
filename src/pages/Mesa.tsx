@@ -250,8 +250,9 @@ export function Mesa() {
         </div>
       )}
 
-      <section className="mx-auto max-w-4xl px-5 pt-6">
-        <div className="sticky top-0 z-10 -mx-5 bg-nocturno/95 px-5 py-3 backdrop-blur">
+      <section className="mx-auto max-w-5xl px-4 pt-6 sm:px-5">
+        {/* Barra de herramientas sobre la carta */}
+        <div className="sticky top-0 z-10 -mx-4 bg-nocturno/95 px-4 py-3 backdrop-blur sm:-mx-5 sm:px-5">
           <div className="relative">
             <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ambar/60" />
             <input
@@ -265,7 +266,7 @@ export function Mesa() {
             <button
               type="button"
               onClick={() => setCategoriaActiva('todas')}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold transition ${
+              className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
                 categoriaActiva === 'todas'
                   ? 'bg-ambar text-nocturno shadow-md'
                   : 'bg-carbon/80 text-crema/60 ring-1 ring-ambar/20 hover:bg-ambar/10 hover:text-ambar'
@@ -278,7 +279,7 @@ export function Mesa() {
                 key={c.id}
                 type="button"
                 onClick={() => setCategoriaActiva(c.id)}
-                className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold transition ${
+                className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
                   categoriaActiva === c.id
                     ? 'bg-ambar text-nocturno shadow-md'
                     : 'bg-carbon/80 text-crema/60 ring-1 ring-ambar/20 hover:bg-ambar/10 hover:text-ambar'
@@ -290,141 +291,159 @@ export function Mesa() {
           </div>
         </div>
 
-        {categoriasVisibles.length === 0 && (
-          <p className="py-10 text-center text-crema/50">No encontramos platos con esa búsqueda.</p>
-        )}
-
-        {categoriasVisibles.map((categoria) => (
-          <div key={categoria.id} className="mb-9 mt-4">
-            <div className="mb-4 flex items-center gap-3">
-              <span className="text-2xl">{iconos[categoria.nombre] ?? '🍴'}</span>
-              <h2 className="font-display text-2xl font-bold text-crema">{categoria.nombre}</h2>
-              <span className="h-px flex-1 bg-ambar/20" />
-              <span className="text-xs text-ambar/60">({categoria.productos.length})</span>
+        {/* La carta física */}
+        <div className="papel-carta relative my-6 rounded-sm px-6 py-10 sm:px-12 sm:py-14">
+          <div className="relative">
+            {/* cabecera del menú */}
+            <div className="text-center">
+              <div className="mx-auto flex w-40 items-center gap-3">
+                <span className="h-px flex-1 bg-[#9b7a46]/40" />
+                <span className="text-[#9b7a46]">✦</span>
+                <span className="h-px flex-1 bg-[#9b7a46]/40" />
+              </div>
+              <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.4em] text-[#9b7a46]">
+                Restaurante Sabores · Cocina & Bar
+              </p>
+              <h2 className="font-display mt-3 text-4xl font-bold italic text-[#3a2c1a] sm:text-5xl">
+                La Carta
+              </h2>
+              <p className="font-display mx-auto mt-3 max-w-md text-sm italic text-[#6b5638]">
+                Platos preparados al momento con producto fresco. Sirve con moderación y disfruta.
+              </p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              {categoria.productos.map((producto) => {
-                const enCarrito = carrito[producto.id]?.cantidad ?? 0;
-                return (
-                <article
-                  key={producto.id}
-                  className={`borde-dorado flex flex-col overflow-hidden rounded-2xl bg-carbon/70 shadow-sm transition hover:bg-carbon ${
-                    producto.disponible ? '' : 'opacity-60'
-                  }`}
-                >
-                  <div className="relative">
-                    {urlDeImagen(producto.imagenUrl) ? (
-                      <img
-                        src={urlDeImagen(producto.imagenUrl)!}
-                        alt={producto.nombre}
-                        className="h-44 w-full object-cover"
-                      />
-                    ) : (
-                      <div className="grid h-28 w-full place-items-center bg-gradient-to-br from-ambar/15 to-carbon text-4xl">
-                        {iconos[categoria.nombre] ?? '🍽️'}
-                      </div>
-                    )}
-                    <span
-                      className={`absolute right-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide shadow-sm ${
-                        producto.disponible
-                          ? 'bg-emerald-400 text-nocturno'
-                          : 'bg-nocturno/90 text-crema/70 ring-1 ring-crema/20'
-                      }`}
-                    >
-                      {producto.disponible ? 'Disponible' : 'Agotado'}
-                    </span>
-                  </div>
+            {categoriasVisibles.length === 0 && (
+              <p className="font-display py-16 text-center text-lg italic text-[#6b5638]">
+                No encontramos platos con esa búsqueda.
+              </p>
+            )}
 
-                  <div className="flex flex-1 flex-col p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-display text-lg font-bold leading-tight text-crema">
-                        {producto.nombre}
-                      </h3>
-                      <span className="shrink-0 rounded-lg bg-ambar/15 px-2.5 py-1 text-base font-extrabold text-ambar ring-1 ring-ambar/25">
-                        S/ {producto.precio}
-                      </span>
-                    </div>
+            {categoriasVisibles.map((categoria) => (
+              <section key={categoria.id} className="mt-12 first:mt-10">
+                <div className="flex items-center gap-4">
+                  <span className="text-2xl">{iconos[categoria.nombre] ?? '🍴'}</span>
+                  <h3 className="font-display text-2xl font-bold tracking-wide text-[#3a2c1a] sm:text-3xl">
+                    {categoria.nombre}
+                  </h3>
+                  <span className="h-px flex-1 bg-[#9b7a46]/35" />
+                  <span className="font-display text-sm italic text-[#9b7a46]">
+                    {categoria.productos.length} {categoria.productos.length === 1 ? 'opción' : 'opciones'}
+                  </span>
+                </div>
 
-                    {producto.descripcion && (
-                      <p className="mt-2 text-sm leading-relaxed text-crema/55">
-                        {producto.descripcion}
-                      </p>
-                    )}
-
-                    {producto.ingredientes && (
-                      <div className="mt-3 rounded-xl bg-emerald-400/5 p-3 ring-1 ring-emerald-400/15">
-                        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-300">
-                          <Leaf size={13} /> Ingredientes
-                        </p>
-                        <p className="mt-1.5 text-xs leading-relaxed text-crema/55">
-                          {producto.ingredientes}
-                        </p>
-                      </div>
-                    )}
-
-                    {producto.alergenos && (
-                      <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-ambar/10 px-2.5 py-2 text-xs font-medium text-ambar/90 ring-1 ring-ambar/20">
-                        <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-                        <span><strong>Alérgenos:</strong> {producto.alergenos}</span>
-                      </p>
-                    )}
-
-                    <div className="mt-auto pt-4">
-                      {producto.disponible ? (
-                        enCarrito === 0 ? (
-                          <button
-                            type="button"
-                            onClick={() => agregar(producto)}
-                            className="w-full rounded-xl bg-ambar py-2.5 text-sm font-bold text-nocturno transition hover:bg-amber-300"
-                          >
-                            + Agregar al pedido
-                          </button>
-                        ) : (
-                          <div className="borde-dorado flex items-center justify-between gap-2 rounded-xl bg-nocturno p-1.5 text-crema">
-                            <button
-                              type="button"
-                              onClick={() => quitar(producto.id)}
-                              className="grid h-8 w-8 place-items-center rounded-lg bg-crema/10 text-lg font-bold hover:bg-crema/20"
-                              aria-label={`Quitar una unidad de ${producto.nombre}`}
-                            >
-                              −
-                            </button>
-                            <span className="text-sm font-semibold">
-                              {enCarrito} en el pedido
+                <div className="mt-6 grid gap-x-8 gap-y-7 md:grid-cols-2">
+                  {categoria.productos.map((producto) => {
+                    const enCarrito = carrito[producto.id]?.cantidad ?? 0;
+                    const foto = urlDeImagen(producto.imagenUrl);
+                    return (
+                      <article
+                        key={producto.id}
+                        className={`flex gap-4 border-b border-dotted border-[#9b7a46]/30 pb-5 ${
+                          producto.disponible ? '' : 'opacity-55'
+                        }`}
+                      >
+                        {foto && (
+                          <img
+                            src={foto}
+                            alt={producto.nombre}
+                            className="foto-carta h-20 w-20 shrink-0 rounded-sm object-cover shadow-md ring-1 ring-[#9b7a46]/30 sm:h-24 sm:w-24"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline">
+                            <h4 className="font-display text-lg font-bold leading-tight text-[#3a2c1a]">
+                              {producto.nombre}
+                            </h4>
+                            <span className="precio-con-puntos" />
+                            <span className="font-display shrink-0 text-lg font-bold text-[#8a6528]">
+                              S/ {producto.precio}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => agregar(producto)}
-                              className="grid h-8 w-8 place-items-center rounded-lg bg-ambar text-lg font-bold text-nocturno hover:bg-amber-300"
-                              aria-label={`Agregar una unidad de ${producto.nombre}`}
-                            >
-                              +
-                            </button>
                           </div>
-                        )
-                      ) : (
-                        <button
-                          type="button"
-                          disabled
-                          className="w-full cursor-not-allowed rounded-xl bg-crema/5 py-2.5 text-sm font-semibold text-crema/30"
-                        >
-                          No disponible
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </article>
-                );
-              })}
+
+                          {producto.descripcion && (
+                            <p className="font-display mt-1 text-[13px] italic leading-snug text-[#6b5638]">
+                              {producto.descripcion}
+                            </p>
+                          )}
+
+                          {producto.ingredientes && (
+                            <p className="mt-2 flex gap-1.5 text-[11px] leading-snug text-[#6b5638]/85">
+                              <Leaf size={12} className="mt-0.5 shrink-0 text-[#7a8a4a]" />
+                              {producto.ingredientes}
+                            </p>
+                          )}
+
+                          {producto.alergenos && (
+                            <p className="mt-1 flex gap-1.5 text-[11px] font-semibold text-[#9a5a2a]">
+                              <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+                              Alérgenos: {producto.alergenos}
+                            </p>
+                          )}
+
+                          <div className="mt-3">
+                            {producto.disponible ? (
+                              enCarrito === 0 ? (
+                                <button
+                                  type="button"
+                                  onClick={() => agregar(producto)}
+                                  className="rounded-full border border-[#8a6528]/50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8a6528] transition hover:bg-[#8a6528] hover:text-[#f6f0e3]"
+                                >
+                                  + Agregar
+                                </button>
+                              ) : (
+                                <div className="inline-flex items-center gap-2 rounded-full border border-[#8a6528]/40 bg-[#8a6528]/10 px-2 py-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => quitar(producto.id)}
+                                    className="grid h-6 w-6 place-items-center rounded-full bg-[#8a6528] text-sm font-bold text-[#f6f0e3]"
+                                    aria-label={`Quitar una unidad de ${producto.nombre}`}
+                                  >
+                                    −
+                                  </button>
+                                  <span className="text-[11px] font-bold text-[#3a2c1a]">
+                                    {enCarrito} en el pedido
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => agregar(producto)}
+                                    className="grid h-6 w-6 place-items-center rounded-full bg-[#8a6528] text-sm font-bold text-[#f6f0e3]"
+                                    aria-label={`Agregar una unidad de ${producto.nombre}`}
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              )
+                            ) : (
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-[#9a5a2a]">
+                                Agotado
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+
+            <div className="mt-12 text-center">
+              <div className="mx-auto flex w-40 items-center gap-3">
+                <span className="h-px flex-1 bg-[#9b7a46]/40" />
+                <span className="text-[#9b7a46]">✦</span>
+                <span className="h-px flex-1 bg-[#9b7a46]/40" />
+              </div>
+              <p className="font-display mt-4 text-xs italic text-[#9b7a46]">
+                Consulta al personal por alérgenos y opciones vegetarianas
+              </p>
             </div>
           </div>
-        ))}
+        </div>
       </section>
 
       {pedidos.length > 0 && (
-        <section className="mx-auto max-w-4xl px-5 pb-8">
-          <h2 className="font-display mb-3 text-xl font-bold">Tus pedidos</h2>
+        <section className="mx-auto max-w-5xl px-5 pb-8">
+          <h2 className="font-display mb-3 text-xl font-bold text-crema">Tus pedidos</h2>
           <div className="space-y-3">
             {pedidos.map((pedido) => (
               <article key={pedido.id} className="borde-dorado rounded-xl bg-carbon/70 p-4 shadow-sm">
