@@ -59,6 +59,8 @@ Las variables de Cloudinary son opcionales: si no las pones, los platos se muest
 - **Si `/api/*` da 500:** casi siempre es `DATABASE_URL` o `JWT_SECRET` ausentes en las Variables de
   Entorno del proyecto de Vercel. Añádelas para Production/Preview/Development y haz **Redeploy**.
 - Comprueba la URL real del despliegue en `PUBLIC_WEB_URL` de tu `.env` (o en el dashboard de Vercel).
+- Tras un cambio en `scripts/seed.ts`, ejecuta `npm run db:seed` contra la BD de producción para
+  añadir platos/cócteles nuevos (es idempotente: actualiza por nombre, no duplica).
 - `vercel.json` incluye un rewrite SPA para que `/mesa/:token`, `/caja`, etc. sirvan `index.html` sin afectar `/api`.
 
 ## 3. Inicializar la BD (una vez)

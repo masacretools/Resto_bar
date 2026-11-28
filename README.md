@@ -8,7 +8,7 @@ El "backend" son **funciones serverless de Vercel** en la carpeta `/api`. Todo s
 ## Arquitectura
 
 ```
-Vite + React (dist/)  ──/api/...──▶  1 función serverless (api/[...path].ts)  ──▶  NeonDB
+Vite + React (dist/)  ──/api/...──▶  1 función serverless (api/handler.bundle.mjs)  ──▶  NeonDB
 ```
 
 En local, `npm run dev` levanta **Vite y la API juntos en :3000** mediante un servidor Express con Vite en modo middleware. Un solo comando, un solo puerto.
@@ -29,15 +29,16 @@ La cocina **no ve** el pedido hasta que caja registra el pago. Al entregar, la m
 
 ```
 restaurante/
-├── api/[...path].ts         Única función serverless (22 rutas enrutadas)
+├── api/handler.bundle.mjs   Única función serverless (22 rutas, generada por el build)
+├── src/api-handler.ts       Código fuente del handler (firma Web + adaptador Node)
 ├── server/                  Servidor de desarrollo (Express + Vite middleware)
 ├── src/
-│   ├── pages/               Home, Login, Mesa, Caja, Cocina, AdminMesas
+│   ├── pages/               Home, Login, Mesa, Caja, Cocina, Mozos, AdminMesas, AdminProductos
 │   ├── components/          AuthGuard, EstadoBadge, DemoMesaButton, RegistrarSW
 │   ├── handlers/            Lógica compartida por la API y el dev server
 │   ├── db/                  Drizzle + conexión NeonDB
 │   └── lib/                 http, auth, sesión, tipos, polling, api del cliente
-├── scripts/                 migrate.ts, seed.ts, check-env.mjs
+├── scripts/                 migrate.ts, seed.ts, bundle-api.mjs, check-env.mjs, smoke-test.mjs
 ├── public/                  PWA (manifest, service worker, icono)
 ├── index.html
 ├── vite.config.ts
@@ -58,6 +59,28 @@ npm run dev                  # http://localhost:3000
 
 Si la BD es nueva: `npm run db:push` en vez de `db:migrate`.
 
+### Generar el JWT_SECRET
+
+El `JWT_SECRET` es la llave con la que se **firma y verifica** el token de sesión.
+No es un token: tú no tienes que generar tokens a mano. La app lo hace sola al hacer login.
+
+Para generar un secreto seguro (48 bytes en hexadecimal):
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Copia el resultado y pégalo en `.env`:
+
+```env
+JWT_SECRET=<pega-aqui-el-valor-generado>
+```
+
+> ⚠️ Usa el **mismo** valor en local y en Vercel
+> (*Project Settings → Environment Variables*, para Production, Preview y Development)
+> y haz **Redeploy**. Si cambias el secreto, los tokens ya emitidos dejan de ser válidos
+> y los usuarios deben iniciar sesión de nuevo. Nunca subas `.env` a Git.
+
 Scripts: `npm run build` (Vite → `dist/`), `npm run typecheck`, `npm run preview`.
 
 ## Cuentas de prueba
@@ -67,13 +90,18 @@ Scripts: `npm run build` (Vite → `dist/`), `npm run typecheck`, `npm run previ
 | Administrador | `admin@restaurante.com` | `123456` |
 | Cajero | `caja@restaurante.com` | `123456` |
 | Cocina | `cocina@restaurante.com` | `123456` |
+| Mozo | `mozo@restaurante.com` | `123456` |
 
 ## Funciones
 
 - Carta con descripción, **ingredientes**, alérgenos, filtros y buscador.
+- 6 categorías (Entradas, Platos principales, Postres, **Cócteles**, Bebidas y Cervezas) y 30 productos.
+  Los platos y cócteles más representativos llevan foto de Unsplash; los demás muestran un emoji.
+  `/admin/productos` permite cambiar cualquier foto por una subida a Cloudinary o por una URL.
 - **QR con sesión**: el primero que escanea toma la mesa; otros reciben 409 "Mesa ocupada".
 - Pago en caja (efectivo/tarjeta/transferencia) → nace la comanda.
 - Cocina actualiza sola cada 3s y avanza los estados.
+- **Mozo** (`/salon`): ve comandas listas, marca entregas y libera mesas. No puede cobrar ni iniciar preparación.
 - Panel admin: ver/imprimir QR, crear mesas y liberar mesas.
 - **Cloudinary**: `/admin/productos` permite subir fotos de platos (subida firmada desde el servidor) y verlas en la carta.
 - PWA instalable.
@@ -85,6 +113,7 @@ Scripts: `npm run build` (Vite → `dist/`), `npm run typecheck`, `npm run previ
 3. `/caja` (cajero) → **Cobrar efectivo**.
 4. `/cocina` (cocina) → la comanda aparece sola.
 5. Llévala a *entregado*: la mesa se libera.
+6. Prueba el salón del mozo en `/salon` con `mozo@restaurante.com`.
 
 ## Despliegue
 

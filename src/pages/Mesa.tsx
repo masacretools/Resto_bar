@@ -32,7 +32,9 @@ const iconos: Record<string, string> = {
   Entradas: '🥗',
   'Platos principales': '🍽️',
   Postres: '🍰',
+  Cócteles: '🍸',
   Bebidas: '🥤',
+  Cervezas: '🍺',
 };
 
 export function Mesa() {
