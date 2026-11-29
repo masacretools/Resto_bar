@@ -17,7 +17,6 @@ import {
   guardarSesion,
   leerSesion,
 } from '@/lib/api';
-import { urlDeImagen } from '@/lib/cloudinary';
 import type { Categoria, Pedido, Producto } from '@/lib/types';
 import { usePolling } from '@/lib/usePolling';
 
@@ -27,15 +26,6 @@ interface ItemCarrito {
   precio: number;
   cantidad: number;
 }
-
-const iconos: Record<string, string> = {
-  Entradas: '🥗',
-  'Platos principales': '🍽️',
-  Postres: '🍰',
-  Cócteles: '🍸',
-  Bebidas: '🥤',
-  Cervezas: '🍺',
-};
 
 export function Mesa() {
   const { token: tokenParam } = useParams<{ token: string }>();
@@ -285,7 +275,7 @@ export function Mesa() {
                     : 'bg-carbon/80 text-crema/60 ring-1 ring-ambar/20 hover:bg-ambar/10 hover:text-ambar'
                 }`}
               >
-                {iconos[c.nombre] ?? '🍴'} {c.nombre}
+                {c.nombre}
               </button>
             ))}
           </div>
@@ -298,7 +288,7 @@ export function Mesa() {
             <div className="text-center">
               <div className="mx-auto flex w-40 items-center gap-3">
                 <span className="h-px flex-1 bg-[#9b7a46]/40" />
-                <span className="text-[#9b7a46]">✦</span>
+                <span className="h-1.5 w-1.5 rotate-45 bg-[#9b7a46]" />
                 <span className="h-px flex-1 bg-[#9b7a46]/40" />
               </div>
               <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.4em] text-[#9b7a46]">
@@ -321,8 +311,7 @@ export function Mesa() {
             {categoriasVisibles.map((categoria) => (
               <section key={categoria.id} className="mt-12 first:mt-10">
                 <div className="flex items-center gap-4">
-                  <span className="text-2xl">{iconos[categoria.nombre] ?? '🍴'}</span>
-                  <h3 className="font-display text-2xl font-bold tracking-wide text-[#3a2c1a] sm:text-3xl">
+                  <h3 className="font-display text-2xl font-bold uppercase tracking-[0.15em] text-[#3a2c1a] sm:text-3xl">
                     {categoria.nombre}
                   </h3>
                   <span className="h-px flex-1 bg-[#9b7a46]/35" />
@@ -334,22 +323,14 @@ export function Mesa() {
                 <div className="mt-6 grid gap-x-8 gap-y-7 md:grid-cols-2">
                   {categoria.productos.map((producto) => {
                     const enCarrito = carrito[producto.id]?.cantidad ?? 0;
-                    const foto = urlDeImagen(producto.imagenUrl);
                     return (
                       <article
                         key={producto.id}
-                        className={`flex gap-4 border-b border-dotted border-[#9b7a46]/30 pb-5 ${
+                        className={`border-b border-dotted border-[#9b7a46]/30 pb-5 ${
                           producto.disponible ? '' : 'opacity-55'
                         }`}
                       >
-                        {foto && (
-                          <img
-                            src={foto}
-                            alt={producto.nombre}
-                            className="foto-carta h-20 w-20 shrink-0 rounded-sm object-cover shadow-md ring-1 ring-[#9b7a46]/30 sm:h-24 sm:w-24"
-                          />
-                        )}
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0">
                           <div className="flex items-baseline">
                             <h4 className="font-display text-lg font-bold leading-tight text-[#3a2c1a]">
                               {producto.nombre}
@@ -430,7 +411,7 @@ export function Mesa() {
             <div className="mt-12 text-center">
               <div className="mx-auto flex w-40 items-center gap-3">
                 <span className="h-px flex-1 bg-[#9b7a46]/40" />
-                <span className="text-[#9b7a46]">✦</span>
+                <span className="h-1.5 w-1.5 rotate-45 bg-[#9b7a46]" />
                 <span className="h-px flex-1 bg-[#9b7a46]/40" />
               </div>
               <p className="font-display mt-4 text-xs italic text-[#9b7a46]">
@@ -460,7 +441,7 @@ export function Mesa() {
                 </ul>
                 {pedido.estado === 'pendiente_pago' && (
                   <p className="mt-2 text-xs font-medium text-ambar/90">
-                    ⚠️ Falta pagar en caja. Aún no llega a cocina.
+                    Falta pagar en caja. Aún no llega a cocina.
                   </p>
                 )}
               </article>
