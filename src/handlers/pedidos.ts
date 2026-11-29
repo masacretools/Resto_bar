@@ -124,7 +124,12 @@ export async function cambiarEstado(req: IncomingMessage, res: ServerResponse): 
   const parsed = esquemaEstado.safeParse(await leerBody(req));
   if (!parsed.success) return json(res, { error: 'Estado no válido' }, 400);
 
-  // El mozo solo entrega pedidos ya listos; no puede iniciar la preparación.
+  // Reparto de responsabilidades:
+  // - Cocina: recibido → en_preparacion → listo (nunca entrega).
+  // - Mozo: solo marca entregado (no puede iniciar la preparación).
+  if (acceso.usuario.rol === 'cocina' && parsed.data.estado === 'entregado') {
+    return json(res, { error: 'La entrega la registra el mozo' }, 403);
+  }
   if (acceso.usuario.rol === 'mozo' && parsed.data.estado !== 'entregado') {
     return json(res, { error: 'El mozo solo puede marcar pedidos como entregados' }, 403);
   }

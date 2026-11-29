@@ -131,12 +131,19 @@ try {
   });
   verificar('mozo no puede iniciar preparación', cambioMozo.status === 403, `HTTP ${cambioMozo.status}`);
 
-  const entrega = await pedir(`/api/pedidos/${pedido.data?.id}/estado`, {
+  const entregaCocina = await pedir(`/api/pedidos/${pedido.data?.id}/estado`, {
     method: 'PATCH',
     headers: bearer(cocina),
     body: JSON.stringify({ estado: 'entregado' }),
   });
-  verificar('entregar pedido', entrega.status === 200 && entrega.data?.estado === 'entregado');
+  verificar('cocina no puede entregar', entregaCocina.status === 403, `HTTP ${entregaCocina.status}`);
+
+  const entrega = await pedir(`/api/pedidos/${pedido.data?.id}/estado`, {
+    method: 'PATCH',
+    headers: bearer(mozo),
+    body: JSON.stringify({ estado: 'entregado' }),
+  });
+  verificar('mozo entrega el pedido', entrega.status === 200 && entrega.data?.estado === 'entregado');
 
   const liberada = await pedir(`/api/mesas/${tokenMesa}/sesion`, {
     method: 'POST',

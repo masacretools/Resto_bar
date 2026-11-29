@@ -615,6 +615,9 @@ async function cambiarEstado(req, res) {
   const parsed = esquemaEstado.safeParse(await leerBody(req));
   if (!parsed.success)
     return json(res, { error: "Estado no v\xE1lido" }, 400);
+  if (acceso.usuario.rol === "cocina" && parsed.data.estado === "entregado") {
+    return json(res, { error: "La entrega la registra el mozo" }, 403);
+  }
   if (acceso.usuario.rol === "mozo" && parsed.data.estado !== "entregado") {
     return json(res, { error: "El mozo solo puede marcar pedidos como entregados" }, 403);
   }

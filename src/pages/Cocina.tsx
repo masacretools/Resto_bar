@@ -7,18 +7,17 @@ import { api } from '@/lib/api';
 import type { EstadoPedido, Pedido } from '@/lib/types';
 import { usePolling } from '@/lib/usePolling';
 
-type EstadoCocina = 'recibido' | 'en_preparacion' | 'listo' | 'entregado';
+type EstadoCocina = 'recibido' | 'en_preparacion' | 'listo';
 
+// Cocina termina en "listo". Entregar al comensal es responsabilidad del mozo.
 const siguiente: Partial<Record<EstadoPedido, EstadoCocina>> = {
   recibido: 'en_preparacion',
   en_preparacion: 'listo',
-  listo: 'entregado',
 };
 
 const boton: Partial<Record<EstadoPedido, string>> = {
   recibido: 'Empezar preparación',
   en_preparacion: 'Marcar listo',
-  listo: 'Marcar entregado',
 };
 
 const estadoVisual: Record<string, { etiqueta: string; clase: string }> = {
@@ -164,7 +163,7 @@ function CocinaScreen() {
                       </button>
                     ) : (
                       <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-400/10 py-3 text-sm font-bold text-emerald-300 ring-1 ring-emerald-400/25">
-                        <Check size={16} /> Listo para servir
+                        <Check size={16} /> Listo · El mozo lo entrega
                       </div>
                     )}
                   </div>

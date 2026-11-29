@@ -19,11 +19,12 @@ En local, `npm run dev` levanta **Vite y la API juntos en :3000** mediante un se
 
 ```
 pendiente_pago ──(caja cobra)──▶ recibido ──▶ en_preparacion ──▶ listo ──▶ entregado
-     ▲                              │
-     └────(comensal envía pedido)────┘
+     ▲                              │                              │         │
+     └────(comensal envía pedido)────┘                    (cocina)  (mozo)
 ```
 
-La cocina **no ve** el pedido hasta que caja registra el pago. Al entregar, la mesa se libera.
+La cocina **no ve** el pedido hasta que caja registra el pago. La cocina termina en **listo**;
+quien entrega al comensal es el **mozo**, y al entregarse la mesa se libera.
 
 ## Estructura
 
@@ -100,7 +101,7 @@ Scripts: `npm run build` (Vite → `dist/`), `npm run typecheck`, `npm run previ
   `/admin/productos` permite cambiar cualquier foto por una subida a Cloudinary o por una URL.
 - **QR con sesión**: el primero que escanea toma la mesa; otros reciben 409 "Mesa ocupada".
 - Pago en caja (efectivo/tarjeta/transferencia) → nace la comanda.
-- Cocina actualiza sola cada 3s y avanza los estados.
+- Cocina actualiza sola cada 3s y avanza hasta **listo** (no marca entregado).
 - **Mozo** (`/salon`): ve comandas listas, marca entregas y libera mesas. No puede cobrar ni iniciar preparación.
 - Panel admin: ver/imprimir QR, crear mesas y liberar mesas.
 - **Cloudinary**: `/admin/productos` permite subir fotos de platos (subida firmada desde el servidor) y verlas en la carta.
@@ -112,8 +113,8 @@ Scripts: `npm run build` (Vite → `dist/`), `npm run typecheck`, `npm run previ
 2. Arma el pedido y envíalo → *Pendiente de pago*.
 3. `/caja` (cajero) → **Cobrar efectivo**.
 4. `/cocina` (cocina) → la comanda aparece sola.
-5. Llévala a *entregado*: la mesa se libera.
-6. Prueba el salón del mozo en `/salon` con `mozo@restaurante.com`.
+5. Como cocina, llévala solo a *listo*.
+6. Entra a `/salon` como mozo (`mozo@restaurante.com`) y marca *entregado*: la mesa se libera.
 
 ## Despliegue
 
