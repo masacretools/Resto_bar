@@ -82,6 +82,9 @@ export const pedidos = pgTable(
       .references(() => mesas.id),
     estado: estadoPedidoEnum('estado').notNull().default('pendiente_pago'),
     total: numeric('total', { precision: 10, scale: 2 }).notNull().default('0'),
+    // Une cada pedido con la sesión del QR que lo creó. Al liberar la mesa se
+    // borran los pedidos de esa sesión (no queremos historial para el comensal).
+    sesionToken: varchar('sesion_token', { length: 64 }),
     creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
     pagadoEn: timestamp('pagado_en', { withTimezone: true }),
   },

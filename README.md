@@ -100,6 +100,8 @@ Scripts: `npm run build` (Vite → `dist/`), `npm run typecheck`, `npm run previ
   Los 11 platos y cócteles más representativos llevan foto real de Wikimedia Commons (revisadas una por una para que coincidan con el nombre); los demás muestran un emoji.
   `/admin/productos` permite cambiar cualquier foto por una subida a Cloudinary o por una URL.
 - **QR con sesión**: el primero que escanea toma la mesa; otros reciben 409 "Mesa ocupada".
+- El comensal ve **solo los pedidos de su sesión actual**; al liberar la mesa desaparecen de su vista,
+  pero **cocina y admin** pueden consultar el historial completo por mesa desde `/cocina` y `/admin/mesas`.
 - Pago en caja (efectivo/tarjeta/transferencia) → nace la comanda.
 - Cocina actualiza sola cada 3s y avanza hasta **listo** (no marca entregado).
 - **Mozo** (`/salon`): ve comandas listas, marca entregas y libera mesas. No puede cobrar ni iniciar preparación.

@@ -1,10 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db';
 import { mesas, pedidoDetalles, pedidos, productos } from '../db/schema';
 import { requiereAuth } from '../lib/auth';
-import { json, leerBody, param } from '../lib/http';
+import { header, json, leerBody, param } from '../lib/http';
 import { obtenerPedidoResumen } from '../lib/pedidos';
 import { validarSesionMesa } from '../lib/sesion';
 
@@ -60,7 +60,11 @@ export async function crearPedido(req: IncomingMessage, res: ServerResponse): Pr
 
   const [pedido] = await db
     .insert(pedidos)
-    .values({ mesaId: acceso.mesa.id, total: total.toFixed(2) })
+    .values({
+      mesaId: acceso.mesa.id,
+      total: total.toFixed(2),
+      sesionToken: acceso.mesa.sesionToken,
+    })
     .returning();
   await db.insert(pedidoDetalles).values(lineas.map((l) => ({ ...l, pedidoId: pedido.id })));
 
@@ -71,15 +75,45 @@ export async function pedidosDeMesa(req: IncomingMessage, res: ServerResponse): 
   const acceso = await validarSesionMesa(req, param(req, 'token'));
   if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
 
+  // Solo los pedidos hechos en la sesión actual (lo que pidió "ahora").
+  // Si la mesa está libre no hay sesión activa, devolvemos lista vacía.
+  const tokenSesion = header(req, 'x-sesion-mesa').trim();
+  if (!tokenSesion) return json(res, []);
+
   const rows = await db
     .select({ id: pedidos.id })
     .from(pedidos)
-    .where(eq(pedidos.mesaId, acceso.mesa.id))
+    .where(
+      and(
+        eq(pedidos.mesaId, acceso.mesa.id),
+        eq(pedidos.sesionToken, tokenSesion),
+      ),
+    )
     .orderBy(desc(pedidos.id))
     .limit(20);
 
   const resumenes = await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)));
   json(res, resumenes.filter(Boolean));
+}
+
+/** Historial completo de una mesa, solo para cocina/admin/mozo. */
+export async function historialMesa(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const acceso = requiereAuth(req, ['cocina', 'admin', 'mozo']);
+  if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
+
+  const tokenMesa = param(req, 'token');
+  const [mesa] = await db.select().from(mesas).where(eq(mesas.token, tokenMesa)).limit(1);
+  if (!mesa) return json(res, { error: 'Mesa no encontrada' }, 404);
+
+  const rows = await db
+    .select({ id: pedidos.id })
+    .from(pedidos)
+    .where(eq(pedidos.mesaId, mesa.id))
+    .orderBy(desc(pedidos.id))
+    .limit(100);
+
+  const resumenes = await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)));
+  json(res, { mesa: mesa.numero, pedidos: resumenes.filter(Boolean) });
 }
 
 export async function pedidosPendientes(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -144,6 +178,12 @@ export async function cambiarEstado(req: IncomingMessage, res: ServerResponse): 
   if (!pedido) return json(res, { error: 'Pedido no encontrado' }, 404);
 
   if (parsed.data.estado === 'entregado') {
+    if (pedido.sesionToken) {
+      await db
+        .update(pedidos)
+        .set({ sesionToken: null })
+        .where(eq(pedidos.sesionToken, pedido.sesionToken));
+    }
     await db
       .update(mesas)
       .set({ bloqueada: false, sesionToken: null, bloqueadaEn: null })

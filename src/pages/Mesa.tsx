@@ -530,7 +530,7 @@ export function Mesa() {
 
       {pedidos.length > 0 && (
         <section className="mx-auto max-w-5xl px-5 pb-8">
-          <h2 className="font-display mb-3 text-xl font-bold text-crema">Tus pedidos</h2>
+          <h2 className="font-display mb-3 text-xl font-bold text-crema">Tu pedido de esta mesa</h2>
           <div className="space-y-3">
             {pedidos.map((pedido) => (
               <article key={pedido.id} className="borde-dorado rounded-xl bg-carbon/70 p-4 shadow-sm">

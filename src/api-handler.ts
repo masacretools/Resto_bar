@@ -18,6 +18,7 @@ import {
   cambiarEstado,
   crearPedido,
   getPedido,
+  historialMesa,
   pedidosCocina,
   pedidosDeMesa,
   pedidosPendientes,
@@ -49,6 +50,7 @@ const rutas: Ruta[] = [
   { metodo: 'GET', partes: ['pedidos', 'pendientes'], handler: pedidosPendientes },
   { metodo: 'GET', partes: ['pedidos', 'cocina'], handler: pedidosCocina },
   { metodo: 'GET', partes: ['pedidos', 'mesa', ':token'], handler: pedidosDeMesa },
+  { metodo: 'GET', partes: ['pedidos', 'historial', ':token'], handler: historialMesa },
   { metodo: 'GET', partes: ['pedidos', ':id'], handler: getPedido },
   { metodo: 'PATCH', partes: ['pedidos', ':id', 'estado'], handler: cambiarEstado },
 

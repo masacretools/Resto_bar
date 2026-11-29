@@ -108,6 +108,8 @@ export const api = {
     request<Pedido[]>(`/api/pedidos/mesa/${tokenMesa}`, {
       headers: cabeceraSesion(tokenMesa),
     }),
+  historialMesa: (tokenMesa: string) =>
+    request<{ mesa: string; pedidos: Pedido[] }>(`/api/pedidos/historial/${tokenMesa}`),
 
   pedidosPendientes: () => request<Pedido[]>('/api/pedidos/pendientes'),
   pedidosCocina: () => request<Pedido[]>('/api/pedidos/cocina'),

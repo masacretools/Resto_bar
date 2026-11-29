@@ -61,6 +61,8 @@ Las variables de Cloudinary son opcionales: si no las pones, los platos se muest
 - Comprueba la URL real del despliegue en `PUBLIC_WEB_URL` de tu `.env` (o en el dashboard de Vercel).
 - Tras un cambio en `scripts/seed.ts`, ejecuta `npm run db:seed` contra la BD de producción para
   añadir platos/cócteles nuevos (es idempotente: actualiza por nombre, no duplica).
+- Si la BD es anterior al historial por sesión, ejecuta una vez
+  `npx tsx scripts/add-sesion-pedidos.ts` para añadir `pedidos.sesion_token`.
 - `vercel.json` incluye un rewrite SPA para que `/mesa/:token`, `/caja`, etc. sirvan `index.html` sin afectar `/api`.
 
 ## 3. Inicializar la BD (una vez)

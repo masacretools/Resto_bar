@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { eq } from 'drizzle-orm';
 import QRCode from 'qrcode';
 import { db } from '../db';
-import { mesas } from '../db/schema';
+import { mesas, pedidos } from '../db/schema';
 import { requiereAuth } from '../lib/auth';
 import { json, leerBody, param, urlBase } from '../lib/http';
 
@@ -122,6 +122,15 @@ export async function liberarMesa(req: IncomingMessage, res: ServerResponse): Pr
 
   const mesa = await buscar(param(req, 'token'));
   if (!mesa) return json(res, { error: 'Mesa no encontrada' }, 404);
+
+  // Al liberar, desvinculamos los pedidos de esa sesión: el comensal ya no los
+  // ve (no hay sesión activa), pero cocina/admin conservan el historial.
+  if (mesa.sesionToken) {
+    await db
+      .update(pedidos)
+      .set({ sesionToken: null })
+      .where(eq(pedidos.sesionToken, mesa.sesionToken));
+  }
 
   await db
     .update(mesas)

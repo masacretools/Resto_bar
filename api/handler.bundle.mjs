@@ -106,6 +106,9 @@ var pedidos = pgTable(
     mesaId: integer("mesa_id").notNull().references(() => mesas.id),
     estado: estadoPedidoEnum("estado").notNull().default("pendiente_pago"),
     total: numeric("total", { precision: 10, scale: 2 }).notNull().default("0"),
+    // Une cada pedido con la sesión del QR que lo creó. Al liberar la mesa se
+    // borran los pedidos de esa sesión (no queremos historial para el comensal).
+    sesionToken: varchar("sesion_token", { length: 64 }),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
     pagadoEn: timestamp("pagado_en", { withTimezone: true })
   },
@@ -430,6 +433,9 @@ async function liberarMesa(req, res) {
   const mesa = await buscar(param(req, "token"));
   if (!mesa)
     return json(res, { error: "Mesa no encontrada" }, 404);
+  if (mesa.sesionToken) {
+    await db.update(pedidos).set({ sesionToken: null }).where(eq3(pedidos.sesionToken, mesa.sesionToken));
+  }
   await db.update(mesas).set({ bloqueada: false, sesionToken: null, bloqueadaEn: null }).where(eq3(mesas.id, mesa.id));
   json(res, { ok: true, numero: mesa.numero });
 }
@@ -517,7 +523,7 @@ async function pagosPorPedido(req, res) {
 }
 
 // src/handlers/pedidos.ts
-import { desc, eq as eq7, inArray } from "drizzle-orm";
+import { and, desc, eq as eq7, inArray } from "drizzle-orm";
 import { z as z3 } from "zod";
 
 // src/lib/sesion.ts
@@ -573,7 +579,11 @@ async function crearPedido(req, res) {
       notas: item.notas
     });
   }
-  const [pedido] = await db.insert(pedidos).values({ mesaId: acceso.mesa.id, total: total.toFixed(2) }).returning();
+  const [pedido] = await db.insert(pedidos).values({
+    mesaId: acceso.mesa.id,
+    total: total.toFixed(2),
+    sesionToken: acceso.mesa.sesionToken
+  }).returning();
   await db.insert(pedidoDetalles).values(lineas.map((l) => ({ ...l, pedidoId: pedido.id })));
   json(res, await obtenerPedidoResumen(pedido.id), 201);
 }
@@ -581,9 +591,29 @@ async function pedidosDeMesa(req, res) {
   const acceso = await validarSesionMesa(req, param(req, "token"));
   if (!acceso.ok)
     return json(res, { error: acceso.error }, acceso.status);
-  const rows = await db.select({ id: pedidos.id }).from(pedidos).where(eq7(pedidos.mesaId, acceso.mesa.id)).orderBy(desc(pedidos.id)).limit(20);
+  const tokenSesion = header(req, "x-sesion-mesa").trim();
+  if (!tokenSesion)
+    return json(res, []);
+  const rows = await db.select({ id: pedidos.id }).from(pedidos).where(
+    and(
+      eq7(pedidos.mesaId, acceso.mesa.id),
+      eq7(pedidos.sesionToken, tokenSesion)
+    )
+  ).orderBy(desc(pedidos.id)).limit(20);
   const resumenes = await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)));
   json(res, resumenes.filter(Boolean));
+}
+async function historialMesa(req, res) {
+  const acceso = requiereAuth(req, ["cocina", "admin", "mozo"]);
+  if (!acceso.ok)
+    return json(res, { error: acceso.error }, acceso.status);
+  const tokenMesa = param(req, "token");
+  const [mesa] = await db.select().from(mesas).where(eq7(mesas.token, tokenMesa)).limit(1);
+  if (!mesa)
+    return json(res, { error: "Mesa no encontrada" }, 404);
+  const rows = await db.select({ id: pedidos.id }).from(pedidos).where(eq7(pedidos.mesaId, mesa.id)).orderBy(desc(pedidos.id)).limit(100);
+  const resumenes = await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)));
+  json(res, { mesa: mesa.numero, pedidos: resumenes.filter(Boolean) });
 }
 async function pedidosPendientes(req, res) {
   const acceso = requiereAuth(req, ["cajero", "admin"]);
@@ -626,6 +656,9 @@ async function cambiarEstado(req, res) {
   if (!pedido)
     return json(res, { error: "Pedido no encontrado" }, 404);
   if (parsed.data.estado === "entregado") {
+    if (pedido.sesionToken) {
+      await db.update(pedidos).set({ sesionToken: null }).where(eq7(pedidos.sesionToken, pedido.sesionToken));
+    }
     await db.update(mesas).set({ bloqueada: false, sesionToken: null, bloqueadaEn: null }).where(eq7(mesas.id, pedido.mesaId));
   }
   json(res, await obtenerPedidoResumen(id));
@@ -707,6 +740,7 @@ var rutas = [
   { metodo: "GET", partes: ["pedidos", "pendientes"], handler: pedidosPendientes },
   { metodo: "GET", partes: ["pedidos", "cocina"], handler: pedidosCocina },
   { metodo: "GET", partes: ["pedidos", "mesa", ":token"], handler: pedidosDeMesa },
+  { metodo: "GET", partes: ["pedidos", "historial", ":token"], handler: historialMesa },
   { metodo: "GET", partes: ["pedidos", ":id"], handler: getPedido },
   { metodo: "PATCH", partes: ["pedidos", ":id", "estado"], handler: cambiarEstado },
   { metodo: "POST", partes: ["pagos"], handler: pagar },

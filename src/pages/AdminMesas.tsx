@@ -3,6 +3,7 @@ import { ChefHat, CreditCard, Globe, Plus, Printer, QrCode } from 'lucide-react'
 import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthGuard } from '@/components/AuthGuard';
+import { HistorialMesa } from '@/components/HistorialMesa';
 import { PanelHeader } from '@/components/PanelHeader';
 import { api } from '@/lib/api';
 import type { MesaConQR } from '@/lib/types';
@@ -204,6 +205,8 @@ function AdministrarMesas() {
             </button>
           </div>
         </div>
+
+        <HistorialMesa />
       </section>
     </main>
   );

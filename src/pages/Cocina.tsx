@@ -2,6 +2,7 @@
 import { Check, ChefHat, Clock, Flame } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthGuard } from '@/components/AuthGuard';
+import { HistorialMesa } from '@/components/HistorialMesa';
 import { EmptyState, LiveBadge, PanelHeader } from '@/components/PanelHeader';
 import { api } from '@/lib/api';
 import type { EstadoPedido, Pedido } from '@/lib/types';
@@ -172,6 +173,8 @@ function CocinaScreen() {
             })}
           </div>
         )}
+
+        <HistorialMesa />
       </section>
     </main>
   );
