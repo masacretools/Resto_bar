@@ -1,13 +1,5 @@
 
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Leaf,
-  Lock,
-  RefreshCw,
-  Search,
-  ShoppingBag,
-} from 'lucide-react';
+import { CheckCircle2, Lock, RefreshCw, Search, ShoppingBag } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EstadoBadge } from '@/components/EstadoBadge';
@@ -43,6 +35,10 @@ export function Mesa() {
   const [error, setError] = useState('');
   const [categoriaActiva, setCategoriaActiva] = useState<number | 'todas'>('todas');
   const [busqueda, setBusqueda] = useState('');
+  // Paginación estilo libro: una categoría por "página" de la carta.
+  const [pagina, setPagina] = useState(0);
+  const [pasando, setPasando] = useState<'avanzar' | 'retroceder' | null>(null);
+  const toqueInicio = useRef<number | null>(null);
   // StrictMode ejecuta el efecto dos veces en desarrollo; solo abrimos sesión una.
   const iniciada = useRef(false);
 
@@ -106,7 +102,7 @@ export function Mesa() {
   const categoriasVisibles = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
     return carta
-      .filter((c) => categoriaActiva === 'todas' || c.id === categoriaActiva)
+      .filter((c) => (q || categoriaActiva === 'todas') || c.id === categoriaActiva)
       .map((c) => ({
         ...c,
         productos: c.productos.filter((p) => {
@@ -118,6 +114,50 @@ export function Mesa() {
       }))
       .filter((c) => c.productos.length > 0);
   }, [carta, categoriaActiva, busqueda]);
+
+  // En modo carta (sin búsqueda) mostramos una sola categoría por página.
+  const paginas = categoriasVisibles;
+  const paginaSegura = Math.min(pagina, Math.max(0, paginas.length - 1));
+  const paginaActual = busqueda.trim() ? paginas : paginas.slice(paginaSegura, paginaSegura + 1);
+
+  function irAPagina(destino: number) {
+    if (paginas.length === 0) return;
+    const nuevo = Math.max(0, Math.min(destino, paginas.length - 1));
+    if (nuevo === paginaSegura) return;
+    setPasando(nuevo > paginaSegura ? 'avanzar' : 'retroceder');
+    setPagina(nuevo);
+    // limpiamos la animación cuando termina
+    window.setTimeout(() => setPasando(null), 420);
+  }
+
+  function elegirCategoria(id: number | 'todas') {
+    setCategoriaActiva(id);
+    setBusqueda('');
+    if (id === 'todas') {
+      setPagina(0);
+    } else {
+      const indice = carta.findIndex((c) => c.id === id);
+      if (indice >= 0) {
+        setPasando('avanzar');
+        setPagina(indice);
+        window.setTimeout(() => setPasando(null), 420);
+      }
+    }
+  }
+
+  function onTouchStart(e: React.TouchEvent) {
+    toqueInicio.current = e.touches[0]?.clientX ?? null;
+  }
+
+  function onTouchEnd(e: React.TouchEvent) {
+    if (toqueInicio.current === null || busqueda.trim()) return;
+    const fin = e.changedTouches[0]?.clientX ?? 0;
+    const distancia = fin - toqueInicio.current;
+    toqueInicio.current = null;
+    // Deslizar a la derecha → página anterior; a la izquierda → siguiente.
+    if (distancia > 60) irAPagina(paginaSegura - 1);
+    else if (distancia < -60) irAPagina(paginaSegura + 1);
+  }
 
   function agregar(producto: Producto) {
     setCarrito((prev) => {
@@ -255,9 +295,9 @@ export function Mesa() {
           <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
             <button
               type="button"
-              onClick={() => setCategoriaActiva('todas')}
+              onClick={() => elegirCategoria('todas')}
               className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
-                categoriaActiva === 'todas'
+                (busqueda.trim() ? categoriaActiva === 'todas' : paginaSegura === 0)
                   ? 'bg-ambar text-nocturno shadow-md'
                   : 'bg-carbon/80 text-crema/60 ring-1 ring-ambar/20 hover:bg-ambar/10 hover:text-ambar'
               }`}
@@ -268,9 +308,9 @@ export function Mesa() {
               <button
                 key={c.id}
                 type="button"
-                onClick={() => setCategoriaActiva(c.id)}
+                onClick={() => elegirCategoria(c.id)}
                 className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
-                  categoriaActiva === c.id
+                  (busqueda.trim() ? categoriaActiva === c.id : paginas[paginaSegura]?.id === c.id)
                     ? 'bg-ambar text-nocturno shadow-md'
                     : 'bg-carbon/80 text-crema/60 ring-1 ring-ambar/20 hover:bg-ambar/10 hover:text-ambar'
                 }`}
@@ -281,24 +321,37 @@ export function Mesa() {
           </div>
         </div>
 
-        {/* La carta física */}
-        <div className="papel-carta relative my-6 rounded-sm px-6 py-10 sm:px-12 sm:py-14">
+        {/* La carta física: en móvil se pasa de página deslizando */}
+        <div
+          className="papel-carta relative my-6 touch-pan-y select-none px-7 py-12 sm:px-14 sm:py-16"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
           <div className="relative">
-            {/* cabecera del menú */}
+            {/* Portada del menú */}
             <div className="text-center">
-              <div className="mx-auto flex w-40 items-center gap-3">
+              <div className="separador-ornado mx-auto w-56">
+                <span className="h-px flex-1 bg-[#9b7a46]/50" />
+                <span className="diamante" />
+                <span className="h-px flex-1 bg-[#9b7a46]/50" />
+              </div>
+              <p className="mt-5 text-[9px] font-bold uppercase tracking-[0.5em] text-[#9b7a46]">
+                Restaurante Sabores
+              </p>
+              <h2 className="font-display mt-3 text-5xl font-bold italic tracking-tight text-[#3a2c1a] sm:text-6xl">
+                Carta
+              </h2>
+              <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.35em] text-[#8a6528]">
+                Cocina & Bar · Edición de la casa
+              </p>
+              <div className="separador-ornado mx-auto mt-5 w-32">
                 <span className="h-px flex-1 bg-[#9b7a46]/40" />
-                <span className="h-1.5 w-1.5 rotate-45 bg-[#9b7a46]" />
+                <span className="diamante" />
                 <span className="h-px flex-1 bg-[#9b7a46]/40" />
               </div>
-              <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.4em] text-[#9b7a46]">
-                Restaurante Sabores · Cocina & Bar
-              </p>
-              <h2 className="font-display mt-3 text-4xl font-bold italic text-[#3a2c1a] sm:text-5xl">
-                La Carta
-              </h2>
-              <p className="font-display mx-auto mt-3 max-w-md text-sm italic text-[#6b5638]">
-                Platos preparados al momento con producto fresco. Sirve con moderación y disfruta.
+              <p className="font-display mx-auto mt-5 max-w-md text-[13px] italic leading-relaxed text-[#6b5638]">
+                Cada plato se prepara al momento con producto fresco. Recomendamos compartir y
+                disfrutar sin prisa.
               </p>
             </div>
 
@@ -308,55 +361,70 @@ export function Mesa() {
               </p>
             )}
 
-            {categoriasVisibles.map((categoria) => (
-              <section key={categoria.id} className="mt-12 first:mt-10">
+            <div
+              key={paginaActual[0]?.id ?? 'busqueda'}
+              className={
+                pasando === 'avanzar'
+                  ? 'pagina-avanzar'
+                  : pasando === 'retroceder'
+                    ? 'pagina-retroceder'
+                    : ''
+              }
+            >
+            {paginaActual.map((categoria, indice) => (
+              <section key={categoria.id} className="mt-14 first:mt-12">
                 <div className="flex items-center gap-4">
-                  <h3 className="font-display text-2xl font-bold uppercase tracking-[0.15em] text-[#3a2c1a] sm:text-3xl">
+                  <span className="font-display text-sm italic text-[#9b7a46]">
+                    {['I', 'II', 'III', 'IV', 'V', 'VI'][indice] ?? indice + 1}
+                  </span>
+                  <h3 className="font-display text-2xl font-bold uppercase tracking-[0.2em] text-[#3a2c1a] sm:text-3xl">
                     {categoria.nombre}
                   </h3>
                   <span className="h-px flex-1 bg-[#9b7a46]/35" />
-                  <span className="font-display text-sm italic text-[#9b7a46]">
+                  <span className="font-display text-[11px] italic text-[#9b7a46]">
                     {categoria.productos.length} {categoria.productos.length === 1 ? 'opción' : 'opciones'}
                   </span>
                 </div>
 
-                <div className="mt-6 grid gap-x-8 gap-y-7 md:grid-cols-2">
-                  {categoria.productos.map((producto) => {
+                <div className="mt-7 grid gap-x-10 gap-y-6 md:grid-cols-2">
+                  {categoria.productos.map((producto, numero) => {
                     const enCarrito = carrito[producto.id]?.cantidad ?? 0;
                     return (
                       <article
                         key={producto.id}
-                        className={`border-b border-dotted border-[#9b7a46]/30 pb-5 ${
-                          producto.disponible ? '' : 'opacity-55'
+                        className={`flex gap-3 border-b border-dotted border-[#9b7a46]/30 pb-5 ${
+                          producto.disponible ? '' : 'opacity-50'
                         }`}
                       >
-                        <div className="min-w-0">
+                        <span className="font-display mt-0.5 w-5 shrink-0 text-[11px] italic text-[#9b7a46]">
+                          {String(numero + 1).padStart(2, '0')}
+                        </span>
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-baseline">
-                            <h4 className="font-display text-lg font-bold leading-tight text-[#3a2c1a]">
+                            <h4 className="font-display text-[17px] font-bold leading-tight text-[#3a2c1a]">
                               {producto.nombre}
                             </h4>
                             <span className="precio-con-puntos" />
-                            <span className="font-display shrink-0 text-lg font-bold text-[#8a6528]">
+                            <span className="font-display shrink-0 text-[17px] font-bold text-[#8a6528]">
                               S/ {producto.precio}
                             </span>
                           </div>
 
                           {producto.descripcion && (
-                            <p className="font-display mt-1 text-[13px] italic leading-snug text-[#6b5638]">
+                            <p className="font-display mt-1 text-[12px] italic leading-snug text-[#6b5638]">
                               {producto.descripcion}
                             </p>
                           )}
 
                           {producto.ingredientes && (
-                            <p className="mt-2 flex gap-1.5 text-[11px] leading-snug text-[#6b5638]/85">
-                              <Leaf size={12} className="mt-0.5 shrink-0 text-[#7a8a4a]" />
+                            <p className="mt-2 text-[10px] uppercase leading-snug tracking-wide text-[#6b5638]/80">
+                              <span className="font-bold text-[#7a8a4a]">Ingredientes: </span>
                               {producto.ingredientes}
                             </p>
                           )}
 
                           {producto.alergenos && (
-                            <p className="mt-1 flex gap-1.5 text-[11px] font-semibold text-[#9a5a2a]">
-                              <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+                            <p className="mt-1 text-[10px] uppercase tracking-wide text-[#9a5a2a]">
                               Alérgenos: {producto.alergenos}
                             </p>
                           )}
@@ -367,7 +435,7 @@ export function Mesa() {
                                 <button
                                   type="button"
                                   onClick={() => agregar(producto)}
-                                  className="rounded-full border border-[#8a6528]/50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8a6528] transition hover:bg-[#8a6528] hover:text-[#f6f0e3]"
+                                  className="rounded-full border border-[#8a6528]/50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#8a6528] transition hover:bg-[#8a6528] hover:text-[#f4eddd]"
                                 >
                                   + Agregar
                                 </button>
@@ -376,18 +444,18 @@ export function Mesa() {
                                   <button
                                     type="button"
                                     onClick={() => quitar(producto.id)}
-                                    className="grid h-6 w-6 place-items-center rounded-full bg-[#8a6528] text-sm font-bold text-[#f6f0e3]"
+                                    className="grid h-6 w-6 place-items-center rounded-full bg-[#8a6528] text-sm font-bold text-[#f4eddd]"
                                     aria-label={`Quitar una unidad de ${producto.nombre}`}
                                   >
                                     −
                                   </button>
-                                  <span className="text-[11px] font-bold text-[#3a2c1a]">
+                                  <span className="text-[10px] font-bold text-[#3a2c1a]">
                                     {enCarrito} en el pedido
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => agregar(producto)}
-                                    className="grid h-6 w-6 place-items-center rounded-full bg-[#8a6528] text-sm font-bold text-[#f6f0e3]"
+                                    className="grid h-6 w-6 place-items-center rounded-full bg-[#8a6528] text-sm font-bold text-[#f4eddd]"
                                     aria-label={`Agregar una unidad de ${producto.nombre}`}
                                   >
                                     +
@@ -395,7 +463,7 @@ export function Mesa() {
                                 </div>
                               )
                             ) : (
-                              <span className="text-[11px] font-bold uppercase tracking-wider text-[#9a5a2a]">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#9a5a2a]">
                                 Agotado
                               </span>
                             )}
@@ -407,16 +475,54 @@ export function Mesa() {
                 </div>
               </section>
             ))}
+            </div>
 
-            <div className="mt-12 text-center">
-              <div className="mx-auto flex w-40 items-center gap-3">
-                <span className="h-px flex-1 bg-[#9b7a46]/40" />
-                <span className="h-1.5 w-1.5 rotate-45 bg-[#9b7a46]" />
-                <span className="h-px flex-1 bg-[#9b7a46]/40" />
+            {/* Controles de página (tipo libro) */}
+            {!busqueda.trim() && paginas.length > 1 && (
+              <div className="mt-8 flex items-center justify-center gap-5">
+                <button
+                  type="button"
+                  onClick={() => irAPagina(paginaSegura - 1)}
+                  disabled={paginaSegura === 0}
+                  aria-label="Página anterior"
+                  className="grid h-9 w-9 place-items-center rounded-full border border-[#9b7a46]/50 text-lg text-[#8a6528] transition hover:bg-[#8a6528] hover:text-[#f4eddd] disabled:opacity-30"
+                >
+                  ‹
+                </button>
+                <span className="font-display text-[11px] uppercase tracking-[0.25em] text-[#6b5638]">
+                  Página {paginaSegura + 1} de {paginas.length}
+                  <span className="mx-2 text-[#9b7a46]">·</span>
+                  {paginas[paginaSegura]?.nombre}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => irAPagina(paginaSegura + 1)}
+                  disabled={paginaSegura === paginas.length - 1}
+                  aria-label="Página siguiente"
+                  className="grid h-9 w-9 place-items-center rounded-full border border-[#9b7a46]/50 text-lg text-[#8a6528] transition hover:bg-[#8a6528] hover:text-[#f4eddd] disabled:opacity-30"
+                >
+                  ›
+                </button>
               </div>
-              <p className="font-display mt-4 text-xs italic text-[#9b7a46]">
-                Consulta al personal por alérgenos y opciones vegetarianas
+            )}
+
+            {/* Pie del menú con espacio para mesa/fecha */}
+            <div className="mt-14">
+              <div className="separador-ornado mx-auto w-56">
+                <span className="h-px flex-1 bg-[#9b7a46]/50" />
+                <span className="diamante" />
+                <span className="h-px flex-1 bg-[#9b7a46]/50" />
+              </div>
+              <p className="font-display mt-5 text-center text-[12px] italic text-[#6b5638]">
+                Consulta al personal por alérgenos, opciones vegetarianas y sugerencias del chef.
               </p>
+              <div className="mt-8 flex items-end justify-between gap-6 text-[10px] uppercase tracking-[0.2em] text-[#9b7a46]">
+                <span className="border-b border-[#9b7a46]/40 pb-1">Mesa {numeroMesa || '____'}</span>
+                <span className="font-display text-base italic normal-case tracking-normal text-[#8a6528]">
+                  Sabores
+                </span>
+                <span className="border-b border-[#9b7a46]/40 pb-1">{new Date().getFullYear()}</span>
+              </div>
             </div>
           </div>
         </div>
