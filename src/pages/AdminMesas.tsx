@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AuthGuard } from '@/components/AuthGuard';
 import { HistorialMesa } from '@/components/HistorialMesa';
 import { PanelHeader } from '@/components/PanelHeader';
+import { TarjetaQR } from '@/components/TarjetaQR';
 import { api } from '@/lib/api';
 import type { MesaConQR } from '@/lib/types';
 
@@ -135,47 +136,14 @@ function AdministrarMesas() {
         {cargando ? (
           <p className="text-crema/50">Cargando QRs...</p>
         ) : (
-          <div id="imprimir-qr" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div id="imprimir-qr" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {mesas.map((mesa) => (
-              <article
+              <TarjetaQR
                 key={mesa.id}
-                className="borde-dorado overflow-hidden rounded-3xl bg-carbon/70 text-center shadow-sm"
-              >
-                <div className="flex items-center justify-between border-b border-ambar/15 bg-ambar/5 px-5 py-3">
-                  <div className="flex items-center gap-2">
-                    <QrCode size={16} className="text-ambar" />
-                    <h3 className="font-extrabold">Mesa {mesa.numero}</h3>
-                  </div>
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
-                      mesa.bloqueada
-                        ? 'bg-amber-400 text-amber-950'
-                        : 'bg-emerald-400 text-emerald-950'
-                    }`}
-                  >
-                    {mesa.bloqueada ? 'Ocupada' : 'Libre'}
-                  </span>
-                </div>
-                <div className="px-5 py-5">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={mesa.qr}
-                    alt={`QR de la mesa ${mesa.numero}`}
-                    className="mx-auto h-44 w-44 rounded-xl bg-white p-1"
-                  />
-                  <p className="mt-3 break-all text-[10px] leading-tight text-crema/35 no-print">
-                    {mesa.url}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => liberar(mesa)}
-                    disabled={!mesa.bloqueada || liberando === mesa.token}
-                    className="mt-3 w-full rounded-xl bg-crema/5 py-2 text-xs font-bold text-crema/70 hover:bg-ambar/10 hover:text-ambar disabled:cursor-not-allowed disabled:opacity-40 no-print"
-                  >
-                    {liberando === mesa.token ? 'Liberando...' : 'Liberar mesa'}
-                  </button>
-                </div>
-              </article>
+                mesa={mesa}
+                liberando={liberando === mesa.token}
+                onLiberar={() => liberar(mesa)}
+              />
             ))}
           </div>
         )}

@@ -1,185 +1,113 @@
-import {
-  ArrowRight,
-  ChefHat,
-  CreditCard,
-  ConciergeBell,
-  QrCode,
-  ScanLine,
-  Smartphone,
-  Sparkles,
-  Users,
-} from 'lucide-react';
+import { ArrowRight, ChefHat, CreditCard, ConciergeBell, QrCode, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { DemoMesaButton } from '@/components/DemoMesaButton';
 
-const pasos = [
-  { icon: QrCode, titulo: 'Escanea', texto: 'Un QR en tu mesa. Sin esperar, sin filas.' },
-  { icon: Smartphone, titulo: 'Explora', texto: 'Carta con ingredientes y alérgenos al detalle.' },
-  { icon: CreditCard, titulo: 'Paga y disfruta', texto: 'Cobras en caja y tu comanda llega a cocina.' },
+const areas = [
+  {
+    icono: CreditCard,
+    nombre: 'Caja',
+    texto: 'Cobra pedidos, elige el método de pago e imprime la boleta.',
+    ruta: '/caja',
+    color: 'from-emerald-500/20 to-emerald-500/5 text-emerald-300 ring-emerald-400/30',
+  },
+  {
+    icono: ChefHat,
+    nombre: 'Cocina',
+    texto: 'Comandas en vivo, disponibilidad de platos e historial por mesa.',
+    ruta: '/cocina',
+    color: 'from-orange-500/20 to-orange-500/5 text-orange-300 ring-orange-400/30',
+  },
+  {
+    icono: ConciergeBell,
+    nombre: 'Salón · Mozo',
+    texto: 'Entrega pedidos listos y libera mesas.',
+    ruta: '/salon',
+    color: 'from-violet-500/20 to-violet-500/5 text-violet-300 ring-violet-400/30',
+  },
+  {
+    icono: QrCode,
+    nombre: 'Administración',
+    texto: 'QR de mesas, precios y carta completa.',
+    ruta: '/admin/mesas',
+    color: 'from-sky-500/20 to-sky-500/5 text-sky-300 ring-sky-400/30',
+  },
 ];
 
-const roles = [
-  { icon: CreditCard, nombre: 'Cajero', texto: 'Cobra y libera mesas.' },
-  { icon: ChefHat, nombre: 'Cocina', texto: 'Recibe y avanza comandas.' },
-  { icon: ConciergeBell, nombre: 'Mozo', texto: 'Sirve y atiende el salón.' },
-  { icon: QrCode, nombre: 'Admin', texto: 'Gestiona mesas y QR.' },
-];
-
+/** Portal privado del personal. El comensal entra únicamente escaneando el QR de su mesa. */
 export function Home() {
   return (
-    <main className="textura-nocturna grano min-h-screen overflow-hidden text-crema">
-      {/* Halo de luz cálida ambiental */}
+    <main className="textura-nocturna grano min-h-screen text-crema">
       <div className="luz-parpadeante pointer-events-none absolute left-1/2 top-[-18rem] h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-ambar/10 blur-[120px]" />
 
-      <div className="relative mx-auto max-w-6xl px-6">
-        {/* Cabecera */}
+      <div className="relative mx-auto max-w-5xl px-6">
         <header className="flex items-center justify-between py-8">
-          <Link to="/" className="group flex items-center gap-3">
-            <div className="borde-dorado grid h-11 w-11 place-items-center rounded-full bg-ambar/10 text-ambar transition group-hover:bg-ambar/20">
+          <div className="flex items-center gap-3">
+            <div className="borde-dorado grid h-11 w-11 place-items-center rounded-full bg-ambar/10 text-ambar">
               <ChefHat size={22} strokeWidth={1.5} />
             </div>
             <div>
-              <p className="font-display text-xl font-bold tracking-[0.25em] text-crema">SABORES</p>
+              <p className="font-display text-xl font-bold tracking-[0.25em]">SABORES</p>
               <p className="text-[9px] uppercase tracking-[0.35em] text-ambar/70">Cocina & bar</p>
             </div>
-          </Link>
-          <Link
-            to="/login"
-            className="rounded-full border border-ambar/30 px-5 py-2.5 text-xs font-semibold uppercase tracking-widest text-ambar transition hover:border-ambar hover:bg-ambar/10"
-          >
-            Acceso del personal
-          </Link>
+          </div>
+          <span className="flex items-center gap-2 rounded-full border border-ambar/25 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-ambar">
+            <ShieldCheck size={13} /> Área del personal
+          </span>
         </header>
 
-        {/* Hero */}
-        <section className="relative py-20 text-center sm:py-28">
+        <section className="py-16 text-center sm:py-20">
           <div className="mx-auto mb-6 flex items-center justify-center gap-4">
             <span className="h-px w-12 bg-ambar/40" />
-            <span className="flex items-center gap-2 text-[11px] uppercase tracking-[0.4em] text-ambar">
-              <Sparkles size={13} /> Restaurante Sabores
-            </span>
+            <span className="text-[11px] uppercase tracking-[0.4em] text-ambar">Restaurante Sabores</span>
             <span className="h-px w-12 bg-ambar/40" />
           </div>
-
-          <h1 className="font-display mx-auto max-w-4xl text-5xl font-bold leading-[1.05] sm:text-7xl">
-            La noche sabe a <span className="italic text-ambar">buena mesa</span>
+          <h1 className="font-display mx-auto max-w-3xl text-4xl font-bold leading-tight sm:text-6xl">
+            Acceso del <span className="italic text-ambar">equipo</span>
           </h1>
-          <p className="mx-auto mt-7 max-w-xl text-sm leading-relaxed text-crema/60 sm:text-base">
-            Pide desde tu celular, sin interrumpir la conversación. Explora cada plato, conoce sus
-            ingredientes y deja que la cocina haga el resto.
+          <p className="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-crema/55">
+            Este sitio es exclusivo para el personal. Los comensales ingresan escaneando el QR de su
+            mesa, que los lleva directo a la carta.
           </p>
-
-          <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-5">
-            <DemoMesaButton />
-            <span className="text-[10px] uppercase tracking-[0.3em] text-crema/35">
-              Sin registro · Abre una mesa de ejemplo
-            </span>
-          </div>
+          <Link
+            to="/login"
+            className="mt-8 inline-flex items-center gap-2 rounded-full bg-ambar px-7 py-3 text-sm font-extrabold text-nocturno transition hover:bg-amber-300"
+          >
+            Iniciar sesión <ArrowRight size={16} />
+          </Link>
         </section>
 
-        {/* Cinta de services */}
-        <section className="flex flex-wrap items-center justify-center gap-x-10 gap-y-3 border-y border-ambar/15 py-5 text-[11px] uppercase tracking-[0.3em] text-crema/45">
-          <span>Carta digital</span>
-          <span className="text-ambar/50">✦</span>
-          <span>Pago en caja</span>
-          <span className="text-ambar/50">✦</span>
-          <span>Comanda en vivo</span>
-          <span className="text-ambar/50">✦</span>
-          <span>Sesión por QR</span>
-        </section>
-
-        {/* Experiencia en 3 pasos */}
-        <section className="py-20">
-          <div className="mb-12 text-center">
-            <p className="text-[11px] uppercase tracking-[0.4em] text-ambar">La experiencia</p>
-            <h2 className="font-display mt-3 text-3xl font-bold sm:text-4xl">
-              Tres pasos, <span className="italic text-ambar/90">cero esperas</span>
-            </h2>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-3">
-            {pasos.map((paso, i) => {
-              const Icono = paso.icon;
+        <section className="pb-8">
+          <p className="mb-5 text-[11px] font-bold uppercase tracking-[0.4em] text-ambar/70">
+            Áreas de trabajo
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {areas.map((area) => {
+              const Icono = area.icono;
               return (
-                <article
-                  key={paso.titulo}
-                  className="borde-dorado group relative rounded-2xl bg-white/[0.03] p-8 backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:bg-white/[0.06]"
+                <Link
+                  key={area.nombre}
+                  to={area.ruta}
+                  className="borde-dorado group rounded-2xl bg-carbon/60 p-6 transition hover:bg-carbon"
                 >
-                  <span className="font-display absolute right-5 top-3 text-5xl text-ambar/15">
-                    {['I', 'II', 'III'][i]}
-                  </span>
-                  <div className="grid h-12 w-12 place-items-center rounded-xl bg-ambar/10 text-ambar transition group-hover:bg-ambar group-hover:text-nocturno">
-                    <Icono size={22} strokeWidth={1.5} />
+                  <div className={`grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br ring-1 ${area.color}`}>
+                    <Icono size={20} />
                   </div>
-                  <h3 className="font-display mt-6 text-xl font-bold">{paso.titulo}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-crema/50">{paso.texto}</p>
-                </article>
+                  <h2 className="font-display mt-5 text-xl font-bold">{area.nombre}</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-crema/50">{area.texto}</p>
+                  <span className="mt-4 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-ambar opacity-0 transition group-hover:opacity-100">
+                    Abrir <ArrowRight size={13} />
+                  </span>
+                </Link>
               );
             })}
           </div>
-        </section>
-
-        {/* Dos mundos: comensal / equipo */}
-        <section className="grid gap-6 pb-16 md:grid-cols-2">
-          <article className="relative overflow-hidden rounded-3xl bg-ambar p-9 text-nocturno shadow-2xl brillo-ambar">
-            <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full bg-white/30 blur-3xl" />
-            <div className="relative">
-              <ScanLine size={26} strokeWidth={1.5} />
-              <p className="mt-8 text-[10px] font-bold uppercase tracking-[0.35em] text-nocturno/50">
-                Para ti
-              </p>
-              <h2 className="font-display mt-2 text-3xl font-bold">Soy comensal</h2>
-              <p className="mt-4 max-w-sm text-sm leading-relaxed text-nocturno/70">
-                Tu mesa, tu ritmo. Escanea, elige y pide sin levantarte.
-              </p>
-              <div className="mt-8">
-                <DemoMesaButton oscuro />
-              </div>
-            </div>
-          </article>
-
-          <article className="borde-dorado relative overflow-hidden rounded-3xl bg-carbon/80 p-9 backdrop-blur">
-            <div className="pointer-events-none absolute -bottom-16 -left-10 h-56 w-56 rounded-full bg-ambar/10 blur-3xl" />
-            <div className="relative">
-              <Users size={26} strokeWidth={1.5} className="text-ambar" />
-              <p className="mt-8 text-[10px] font-bold uppercase tracking-[0.35em] text-ambar/60">
-                Tras el telón
-              </p>
-              <h2 className="font-display mt-2 text-3xl font-bold">Soy del equipo</h2>
-              <ul className="mt-5 grid grid-cols-2 gap-2">
-                {roles.map((rol) => {
-                  const Icono = rol.icon;
-                  return (
-                    <li
-                      key={rol.nombre}
-                      className="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2.5"
-                      title={rol.texto}
-                    >
-                      <Icono size={15} className="shrink-0 text-ambar" />
-                      <span className="text-xs font-medium">{rol.nombre}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-              <Link
-                to="/login"
-                className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl border border-ambar/40 bg-ambar/10 py-3 text-xs font-bold uppercase tracking-widest text-ambar transition hover:bg-ambar hover:text-nocturno"
-              >
-                Ingresar <ArrowRight size={15} />
-              </Link>
-            </div>
-          </article>
-        </section>
-
-        {/* Frase de cierre */}
-        <section className="py-16 text-center">
-          <span className="font-display text-5xl text-ambar/40">“</span>
-          <p className="font-display mx-auto mt-2 max-w-2xl text-2xl italic leading-relaxed text-crema/80 sm:text-3xl">
-            Que la tecnología se note lo justo, y el sabor lo sea todo.
+          <p className="mt-5 text-center text-xs text-crema/35">
+            Cada área solicita tu usuario y contraseña al entrar.
           </p>
-          <div className="mx-auto mt-6 h-px w-24 bg-ambar/40" />
-          <p className="mt-4 text-[10px] uppercase tracking-[0.4em] text-crema/35">
-            Restaurante Sabores
+        </section>
+
+        <section className="my-10 rounded-2xl border border-dashed border-ambar/20 p-6 text-center">
+          <p className="font-display text-lg italic text-crema/70">
+            “La tecnología se nota lo justo, y el sabor lo es todo.”
           </p>
         </section>
 

@@ -13,6 +13,11 @@ Vite + React (dist/)  ──/api/...──▶  1 función serverless (api/handle
 
 En local, `npm run dev` levanta **Vite y la API juntos en :3000** mediante un servidor Express con Vite en modo middleware. Un solo comando, un solo puerto.
 
+> La portada (`/`) es **exclusiva del personal**. El comensal entra únicamente escaneando el QR de
+> su mesa (`/mesa/:token`), que abre la carta directamente. Las tarjetas de QR imprimibles incluyen
+> la cinta "Carta digital ✦ Pago en caja ✦ Comanda en vivo ✦ Sesión por QR" y los "Tres pasos,
+> cero esperas".
+
 > La cocina y caja consultan el estado cada 3 segundos (polling). No se usa Socket.IO porque Vercel es serverless.
 
 ### Flujo de estados
