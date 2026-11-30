@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AsistenteVirtual } from '@/components/AsistenteVirtual';
 import { Boleta } from '@/components/Boleta';
-import { EstadoBadge } from '@/components/EstadoBadge';
+import { PedidoActual } from '@/components/PedidoActual';
 import {
   ApiError,
   api,
@@ -283,6 +283,10 @@ export function Mesa() {
         </div>
       )}
 
+      {pedidos.length > 0 && pedidos[0] && (
+        <PedidoActual pedido={pedidos[0]} onVerBoleta={setBoleta} />
+      )}
+
       <section className="mx-auto max-w-5xl px-4 pt-6 sm:px-5">
         {/* Barra de herramientas sobre la carta */}
         <div className="sticky top-0 z-10 -mx-4 bg-nocturno/95 px-4 py-3 backdrop-blur sm:-mx-5 sm:px-5">
@@ -530,44 +534,6 @@ export function Mesa() {
           </div>
         </div>
       </section>
-
-      {pedidos.length > 0 && (
-        <section className="mx-auto max-w-5xl px-5 pb-8">
-          <h2 className="font-display mb-3 text-xl font-bold text-crema">Tu pedido de esta mesa</h2>
-          <div className="space-y-3">
-            {pedidos.map((pedido) => (
-              <article key={pedido.id} className="borde-dorado rounded-xl bg-carbon/70 p-4 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold">Pedido #{pedido.id}</span>
-                  <EstadoBadge estado={pedido.estado} />
-                </div>
-                <ul className="mt-2 text-sm text-crema/55">
-                  {pedido.items.map((item) => (
-                    <li key={item.id}>
-                      {item.cantidad} × {item.productoNombre}
-                    </li>
-                  ))}
-                </ul>
-                {pedido.estado === 'pendiente_pago' ? (
-                  <p className="mt-2 text-xs font-medium text-ambar/90">
-                    Falta pagar en caja. Aún no llega a cocina.
-                  </p>
-                ) : (
-                  pedido.pago && (
-                    <button
-                      type="button"
-                      onClick={() => setBoleta(pedido)}
-                      className="mt-3 rounded-full border border-ambar/40 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-ambar hover:bg-ambar/10"
-                    >
-                      Ver boleta · {pedido.pago.metodo}
-                    </button>
-                  )
-                )}
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
 
       {items.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-4xl p-4">
