@@ -76,6 +76,23 @@ export interface Pedido {
   pago?: PagoResumen | null;
 }
 
+export interface ProductoAsistente {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
+  ingredientes: string | null;
+  alergenos: string | null;
+  precio: string;
+  categoriaId: number;
+  disponible: boolean;
+}
+
+export interface DatosAsistente {
+  categorias: Array<{ id: number; nombre: string }>;
+  productos: ProductoAsistente[];
+  masPedido: { productoId: number; nombre: string; unidades: number } | null;
+}
+
 export interface Usuario {
   id: number;
   nombre: string;

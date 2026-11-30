@@ -4,10 +4,8 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// src/handlers/auth.ts
-import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
-import { z } from "zod";
+// src/handlers/asistente.ts
+import { count, desc, eq, sql as sql2 } from "drizzle-orm";
 
 // src/db/index.ts
 import { neon } from "@neondatabase/serverless";
@@ -174,9 +172,6 @@ if (!url) {
 var sql = neon(url);
 var db = drizzle(sql, { schema: schema_exports });
 
-// src/lib/auth.ts
-import jwt from "jsonwebtoken";
-
 // src/lib/http.ts
 function json(res, data, status = 200) {
   res.statusCode = status;
@@ -224,7 +219,39 @@ function urlBase(req) {
   return host && !/localhost|127\.0\.0\.1/i.test(host) ? `${proto}://${host}` : "http://localhost:3000";
 }
 
+// src/handlers/asistente.ts
+async function datosAsistente(_req, res) {
+  const cats = await db.select().from(categorias).orderBy(categorias.orden);
+  const prods = await db.select({
+    id: productos.id,
+    nombre: productos.nombre,
+    descripcion: productos.descripcion,
+    ingredientes: productos.ingredientes,
+    alergenos: productos.alergenos,
+    precio: productos.precio,
+    categoriaId: productos.categoriaId,
+    disponible: productos.disponible
+  }).from(productos).where(eq(productos.disponible, true)).orderBy(productos.id);
+  const masPedido = await db.select({
+    productoId: pedidoDetalles.productoId,
+    nombre: productos.nombre,
+    unidades: sql2`coalesce(sum(${pedidoDetalles.cantidad}), 0)`
+  }).from(pedidoDetalles).innerJoin(productos, eq(pedidoDetalles.productoId, productos.id)).groupBy(pedidoDetalles.productoId, productos.nombre).orderBy(desc(sql2`sum(${pedidoDetalles.cantidad})`)).limit(1);
+  const [totales] = await db.select({ n: count() }).from(pedidoDetalles);
+  json(res, {
+    categorias: cats.map((c) => ({ id: c.id, nombre: c.nombre })),
+    productos: prods,
+    masPedido: totales?.n && totales.n > 0 ? masPedido[0] ?? null : null
+  });
+}
+
+// src/handlers/auth.ts
+import bcrypt from "bcryptjs";
+import { eq as eq2 } from "drizzle-orm";
+import { z } from "zod";
+
 // src/lib/auth.ts
+import jwt from "jsonwebtoken";
 function secret() {
   const valor = process.env.JWT_SECRET;
   if (!valor)
@@ -270,7 +297,7 @@ async function login(req, res) {
     return;
   }
   const email = parsed.data.email.toLowerCase().trim();
-  const [user] = await db.select().from(usuarios).where(eq(usuarios.email, email)).limit(1);
+  const [user] = await db.select().from(usuarios).where(eq2(usuarios.email, email)).limit(1);
   if (!user || !user.activo || !await bcrypt.compare(parsed.data.password, user.passwordHash)) {
     json(res, { error: "Credenciales incorrectas" }, 401);
     return;
@@ -314,10 +341,10 @@ function firmar(req, res) {
 }
 
 // src/handlers/carta.ts
-import { asc, eq as eq2 } from "drizzle-orm";
+import { asc, eq as eq3 } from "drizzle-orm";
 async function getCarta(_req, res) {
   const cats = await db.select().from(categorias).orderBy(asc(categorias.orden));
-  const prods = await db.select().from(productos).where(eq2(productos.disponible, true)).orderBy(asc(productos.id));
+  const prods = await db.select().from(productos).where(eq3(productos.disponible, true)).orderBy(asc(productos.id));
   json(
     res,
     cats.map((c) => ({
@@ -341,13 +368,13 @@ function health(_req, res) {
 
 // src/handlers/mesas.ts
 import { randomBytes } from "node:crypto";
-import { eq as eq3 } from "drizzle-orm";
+import { eq as eq4 } from "drizzle-orm";
 import QRCode from "qrcode";
 function urlPublica(req, token) {
   return `${urlBase(req)}/mesa/${token}`;
 }
 async function buscar(token) {
-  const [mesa] = await db.select().from(mesas).where(eq3(mesas.token, token)).limit(1);
+  const [mesa] = await db.select().from(mesas).where(eq4(mesas.token, token)).limit(1);
   return mesa;
 }
 async function listarMesas(req, res) {
@@ -426,7 +453,7 @@ async function abrirSesion(req, res) {
     );
   }
   const sesionToken = randomBytes(24).toString("hex");
-  await db.update(mesas).set({ bloqueada: true, sesionToken, bloqueadaEn: /* @__PURE__ */ new Date() }).where(eq3(mesas.id, mesa.id));
+  await db.update(mesas).set({ bloqueada: true, sesionToken, bloqueadaEn: /* @__PURE__ */ new Date() }).where(eq4(mesas.id, mesa.id));
   json(res, { sesionToken, numero: mesa.numero });
 }
 async function liberarMesa(req, res) {
@@ -437,9 +464,9 @@ async function liberarMesa(req, res) {
   if (!mesa)
     return json(res, { error: "Mesa no encontrada" }, 404);
   if (mesa.sesionToken) {
-    await db.update(pedidos).set({ sesionToken: null }).where(eq3(pedidos.sesionToken, mesa.sesionToken));
+    await db.update(pedidos).set({ sesionToken: null }).where(eq4(pedidos.sesionToken, mesa.sesionToken));
   }
-  await db.update(mesas).set({ bloqueada: false, sesionToken: null, bloqueadaEn: null }).where(eq3(mesas.id, mesa.id));
+  await db.update(mesas).set({ bloqueada: false, sesionToken: null, bloqueadaEn: null }).where(eq4(mesas.id, mesa.id));
   json(res, { ok: true, numero: mesa.numero });
 }
 async function qrMesa(req, res) {
@@ -455,11 +482,11 @@ async function qrMesa(req, res) {
 }
 
 // src/handlers/pagos.ts
-import { eq as eq5 } from "drizzle-orm";
+import { eq as eq6 } from "drizzle-orm";
 import { z as z2 } from "zod";
 
 // src/lib/pedidos.ts
-import { desc, eq as eq4 } from "drizzle-orm";
+import { desc as desc2, eq as eq5 } from "drizzle-orm";
 async function obtenerPedidoResumen(pedidoId) {
   const [row] = await db.select({
     id: pedidos.id,
@@ -469,7 +496,7 @@ async function obtenerPedidoResumen(pedidoId) {
     pagadoEn: pedidos.pagadoEn,
     mesaNumero: mesas.numero,
     mesaToken: mesas.token
-  }).from(pedidos).innerJoin(mesas, eq4(pedidos.mesaId, mesas.id)).where(eq4(pedidos.id, pedidoId)).limit(1);
+  }).from(pedidos).innerJoin(mesas, eq5(pedidos.mesaId, mesas.id)).where(eq5(pedidos.id, pedidoId)).limit(1);
   if (!row)
     return null;
   const items = await db.select({
@@ -478,8 +505,8 @@ async function obtenerPedidoResumen(pedidoId) {
     cantidad: pedidoDetalles.cantidad,
     precioUnitario: pedidoDetalles.precioUnitario,
     notas: pedidoDetalles.notas
-  }).from(pedidoDetalles).innerJoin(productos, eq4(pedidoDetalles.productoId, productos.id)).where(eq4(pedidoDetalles.pedidoId, pedidoId));
-  const [pago] = await db.select().from(pagos).where(eq4(pagos.pedidoId, pedidoId)).orderBy(desc(pagos.id)).limit(1);
+  }).from(pedidoDetalles).innerJoin(productos, eq5(pedidoDetalles.productoId, productos.id)).where(eq5(pedidoDetalles.pedidoId, pedidoId));
+  const [pago] = await db.select().from(pagos).where(eq5(pagos.pedidoId, pedidoId)).orderBy(desc2(pagos.id)).limit(1);
   return {
     id: row.id,
     estado: row.estado,
@@ -894,7 +921,7 @@ async function pagar(req, res) {
   const parsed = esquemaPago.safeParse(await leerBody(req));
   if (!parsed.success)
     return json(res, { error: "Datos de pago inv\xE1lidos" }, 400);
-  const [pedido] = await db.select().from(pedidos).where(eq5(pedidos.id, parsed.data.pedidoId)).limit(1);
+  const [pedido] = await db.select().from(pedidos).where(eq6(pedidos.id, parsed.data.pedidoId)).limit(1);
   if (!pedido)
     return json(res, { error: "Pedido no encontrado" }, 404);
   if (pedido.estado !== "pendiente_pago") {
@@ -921,7 +948,7 @@ async function pagar(req, res) {
     estado: "pagado",
     registradoPor: acceso.usuario.sub
   });
-  await db.update(pedidos).set({ estado: "recibido", pagadoEn: /* @__PURE__ */ new Date() }).where(eq5(pedidos.id, pedido.id));
+  await db.update(pedidos).set({ estado: "recibido", pagadoEn: /* @__PURE__ */ new Date() }).where(eq6(pedidos.id, pedido.id));
   json(
     res,
     {
@@ -935,18 +962,18 @@ async function pagosPorPedido(req, res) {
   const acceso = requiereAuth(req, ["cajero", "admin"]);
   if (!acceso.ok)
     return json(res, { error: acceso.error }, acceso.status);
-  const rows = await db.select().from(pagos).where(eq5(pagos.pedidoId, Number(param(req, "pedidoId"))));
+  const rows = await db.select().from(pagos).where(eq6(pagos.pedidoId, Number(param(req, "pedidoId"))));
   json(res, rows);
 }
 
 // src/handlers/pedidos.ts
-import { and, desc as desc2, eq as eq7, inArray } from "drizzle-orm";
+import { and, desc as desc3, eq as eq8, inArray } from "drizzle-orm";
 import { z as z3 } from "zod";
 
 // src/lib/sesion.ts
-import { eq as eq6 } from "drizzle-orm";
+import { eq as eq7 } from "drizzle-orm";
 async function validarSesionMesa(req, tokenMesa) {
-  const [mesa] = await db.select().from(mesas).where(eq6(mesas.token, tokenMesa)).limit(1);
+  const [mesa] = await db.select().from(mesas).where(eq7(mesas.token, tokenMesa)).limit(1);
   if (!mesa || !mesa.activa) {
     return { ok: false, status: 404, error: "Mesa no encontrada" };
   }
@@ -1013,10 +1040,10 @@ async function pedidosDeMesa(req, res) {
     return json(res, []);
   const rows = await db.select({ id: pedidos.id }).from(pedidos).where(
     and(
-      eq7(pedidos.mesaId, acceso.mesa.id),
-      eq7(pedidos.sesionToken, tokenSesion)
+      eq8(pedidos.mesaId, acceso.mesa.id),
+      eq8(pedidos.sesionToken, tokenSesion)
     )
-  ).orderBy(desc2(pedidos.id)).limit(20);
+  ).orderBy(desc3(pedidos.id)).limit(20);
   const resumenes = await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)));
   json(res, resumenes.filter(Boolean));
 }
@@ -1025,10 +1052,10 @@ async function historialMesa(req, res) {
   if (!acceso.ok)
     return json(res, { error: acceso.error }, acceso.status);
   const tokenMesa = param(req, "token");
-  const [mesa] = await db.select().from(mesas).where(eq7(mesas.token, tokenMesa)).limit(1);
+  const [mesa] = await db.select().from(mesas).where(eq8(mesas.token, tokenMesa)).limit(1);
   if (!mesa)
     return json(res, { error: "Mesa no encontrada" }, 404);
-  const rows = await db.select({ id: pedidos.id }).from(pedidos).where(eq7(pedidos.mesaId, mesa.id)).orderBy(desc2(pedidos.id)).limit(100);
+  const rows = await db.select({ id: pedidos.id }).from(pedidos).where(eq8(pedidos.mesaId, mesa.id)).orderBy(desc3(pedidos.id)).limit(100);
   const resumenes = await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)));
   json(res, { mesa: mesa.numero, pedidos: resumenes.filter(Boolean) });
 }
@@ -1036,7 +1063,7 @@ async function pedidosPendientes(req, res) {
   const acceso = requiereAuth(req, ["cajero", "admin"]);
   if (!acceso.ok)
     return json(res, { error: acceso.error }, acceso.status);
-  const rows = await db.select({ id: pedidos.id }).from(pedidos).where(eq7(pedidos.estado, "pendiente_pago")).orderBy(pedidos.id);
+  const rows = await db.select({ id: pedidos.id }).from(pedidos).where(eq8(pedidos.estado, "pendiente_pago")).orderBy(pedidos.id);
   json(res, (await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)))).filter(Boolean));
 }
 async function pedidosCocina(req, res) {
@@ -1069,20 +1096,20 @@ async function cambiarEstado(req, res) {
     return json(res, { error: "El mozo solo puede marcar pedidos como entregados" }, 403);
   }
   const id = Number(param(req, "id"));
-  const [pedido] = await db.update(pedidos).set({ estado: parsed.data.estado }).where(eq7(pedidos.id, id)).returning();
+  const [pedido] = await db.update(pedidos).set({ estado: parsed.data.estado }).where(eq8(pedidos.id, id)).returning();
   if (!pedido)
     return json(res, { error: "Pedido no encontrado" }, 404);
   if (parsed.data.estado === "entregado") {
     if (pedido.sesionToken) {
-      await db.update(pedidos).set({ sesionToken: null }).where(eq7(pedidos.sesionToken, pedido.sesionToken));
+      await db.update(pedidos).set({ sesionToken: null }).where(eq8(pedidos.sesionToken, pedido.sesionToken));
     }
-    await db.update(mesas).set({ bloqueada: false, sesionToken: null, bloqueadaEn: null }).where(eq7(mesas.id, pedido.mesaId));
+    await db.update(mesas).set({ bloqueada: false, sesionToken: null, bloqueadaEn: null }).where(eq8(mesas.id, pedido.mesaId));
   }
   json(res, await obtenerPedidoResumen(id));
 }
 
 // src/handlers/productos.ts
-import { asc as asc2, eq as eq8 } from "drizzle-orm";
+import { asc as asc2, eq as eq9 } from "drizzle-orm";
 import { z as z4 } from "zod";
 var esquemaCrear2 = z4.object({
   categoriaId: z4.number().int().positive(),
@@ -1107,7 +1134,7 @@ async function listado() {
     alergenos: productos.alergenos,
     imagenUrl: productos.imagenUrl,
     disponible: productos.disponible
-  }).from(productos).innerJoin(categorias, eq8(productos.categoriaId, categorias.id)).orderBy(asc2(productos.categoriaId), asc2(productos.id));
+  }).from(productos).innerJoin(categorias, eq9(productos.categoriaId, categorias.id)).orderBy(asc2(productos.categoriaId), asc2(productos.id));
 }
 async function listarProductos(req, res) {
   const acceso = requiereAuth(req, ["admin"]);
@@ -1132,7 +1159,7 @@ async function actualizarProducto(req, res) {
   const parsed = esquemaActualizar.safeParse(await leerBody(req));
   if (!parsed.success)
     return json(res, { error: "Datos de producto inv\xE1lidos" }, 400);
-  const [actualizado] = await db.update(productos).set(parsed.data).where(eq8(productos.id, Number(param(req, "id")))).returning();
+  const [actualizado] = await db.update(productos).set(parsed.data).where(eq9(productos.id, Number(param(req, "id")))).returning();
   if (!actualizado)
     return json(res, { error: "Producto no encontrado" }, 404);
   json(res, actualizado);
@@ -1142,6 +1169,7 @@ async function actualizarProducto(req, res) {
 var config = { runtime: "nodejs", maxDuration: 10 };
 var rutas = [
   { metodo: "GET", partes: ["health"], handler: health },
+  { metodo: "GET", partes: ["asistente", "datos"], handler: datosAsistente },
   { metodo: "POST", partes: ["auth", "login"], handler: login },
   { metodo: "GET", partes: ["auth", "me"], handler: me },
   { metodo: "GET", partes: ["carta"], handler: getCarta },

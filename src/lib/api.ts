@@ -1,5 +1,6 @@
 import type {
   Categoria,
+  DatosAsistente,
   DatosProducto,
   Mesa,
   MesaConQR,
@@ -79,6 +80,7 @@ export const api = {
   yo: () => request<{ usuario: Usuario }>('/api/auth/me'),
 
   getCarta: () => request<Categoria[]>('/api/carta'),
+  datosAsistente: () => request<DatosAsistente>('/api/asistente/datos'),
 
   getMesa: (tokenMesa: string) =>
     request<Mesa>(`/api/mesas/${tokenMesa}`, { headers: cabeceraSesion(tokenMesa) }),

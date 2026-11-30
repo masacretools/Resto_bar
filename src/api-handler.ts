@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { datosAsistente } from './handlers/asistente';
 import { login, me } from './handlers/auth';
 import { firmar } from './handlers/cloudinary';
 import { getCarta } from './handlers/carta';
@@ -33,6 +34,7 @@ export const config = { runtime: 'nodejs', maxDuration: 10 };
 // Las rutas literales van antes que las dinámicas para evitar conflictos.
 const rutas: Ruta[] = [
   { metodo: 'GET', partes: ['health'], handler: health },
+  { metodo: 'GET', partes: ['asistente', 'datos'], handler: datosAsistente },
   { metodo: 'POST', partes: ['auth', 'login'], handler: login },
   { metodo: 'GET', partes: ['auth', 'me'], handler: me },
   { metodo: 'GET', partes: ['carta'], handler: getCarta },

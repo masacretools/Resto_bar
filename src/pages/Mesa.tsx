@@ -2,6 +2,7 @@
 import { CheckCircle2, Lock, RefreshCw, Search, ShoppingBag } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AsistenteVirtual } from '@/components/AsistenteVirtual';
 import { Boleta } from '@/components/Boleta';
 import { EstadoBadge } from '@/components/EstadoBadge';
 import {
@@ -607,6 +608,13 @@ export function Mesa() {
       )}
 
       {boleta && <Boleta pedido={boleta} onCerrar={() => setBoleta(null)} />}
+
+      {!ocupada && !cargando && (
+        <AsistenteVirtual
+          tokenMesa={token}
+          onAgregar={(producto) => agregar(producto as Producto)}
+        />
+      )}
     </main>
   );
 }

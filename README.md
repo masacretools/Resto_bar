@@ -95,7 +95,9 @@ Scripts: `npm run build` (Vite → `dist/`), `npm run typecheck`, `npm run previ
 
 ## Funciones
 
-- Carta con descripción, **ingredientes**, alérgenos, filtros y buscador.
+- **Asistente virtual** en la vista del comensal: recomienda el plato más pedido (desde datos reales),
+  explica ingredientes y alérgenos, muestra precios/categorías y permite agregar platos al pedido
+  desde el chat. Funciona con reglas sobre la carta (sin APIs de IA ni credenciales).
 - 6 categorías (Entradas, Platos principales, Postres, **Cócteles**, Bebidas y Cervezas) y 30 productos.
   Los 11 platos y cócteles más representativos llevan foto real de Wikimedia Commons (revisadas una por una para que coincidan con el nombre); los demás muestran un emoji.
   `/admin/productos` permite cambiar cualquier foto por una subida a Cloudinary o por una URL.
