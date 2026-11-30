@@ -1,4 +1,4 @@
-import { Check, Clock, ConciergeBell, RefreshCw, UtensilsCrossed } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Clock, ConciergeBell, RefreshCw, UtensilsCrossed } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthGuard } from '@/components/AuthGuard';
 import { EmptyState, LiveBadge, PanelHeader } from '@/components/PanelHeader';
@@ -7,6 +7,7 @@ import type { MesaConQR, Pedido } from '@/lib/types';
 import { usePolling } from '@/lib/usePolling';
 
 function MozoScreen() {
+  const [cocinaAbierta, setCocinaAbierta] = useState(false);
   const [comandas, setComandas] = useState<Pedido[]>([]);
   const [mesas, setMesas] = useState<MesaConQR[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -160,9 +161,15 @@ function MozoScreen() {
 
         {enCurso.length > 0 && (
           <section className="mt-10">
-            <h2 className="mb-4 text-xl font-extrabold tracking-tight text-crema">
+            <button
+              type="button"
+              onClick={() => setCocinaAbierta((v) => !v)}
+              className="mb-4 flex items-center gap-2 text-xl font-extrabold tracking-tight text-crema"
+            >
               En cocina <span className="text-slate-400">({enCurso.length})</span>
-            </h2>
+              {cocinaAbierta ? <ChevronUp size={18} className="text-ambar" /> : <ChevronDown size={18} className="text-ambar" />}
+            </button>
+            {cocinaAbierta && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {enCurso.map((pedido) => (
                 <div
@@ -179,6 +186,7 @@ function MozoScreen() {
                 </div>
               ))}
             </div>
+            )}
           </section>
         )}
 

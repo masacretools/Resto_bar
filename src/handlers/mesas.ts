@@ -132,14 +132,8 @@ export async function liberarMesa(req: IncomingMessage, res: ServerResponse): Pr
   const mesa = await buscar(param(req, 'token'));
   if (!mesa) return json(res, { error: 'Mesa no encontrada' }, 404);
 
-  // Al liberar, desvinculamos los pedidos de esa sesión: el comensal ya no los
-  // ve (no hay sesión activa), pero cocina/admin conservan el historial.
-  if (mesa.sesionToken) {
-    await db
-      .update(pedidos)
-      .set({ sesionToken: null })
-      .where(eq(pedidos.sesionToken, mesa.sesionToken));
-  }
+  // No desvinculamos los pedidos: el comensal conserva sus entregas y boletas
+  // aunque la mesa se libere (cocina/admin ven el historial completo igual).
 
   await db
     .update(mesas)

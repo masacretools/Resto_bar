@@ -74,7 +74,9 @@ export function Mesa() {
       }
 
       if (!mesa.bloqueada && sesionRef.current) {
-        // El mozo liberó la mesa: abrimos una sesión nueva una sola vez.
+        // El mozo liberó la mesa: abrimos una sesión nueva una sola vez,
+        // conservando la anterior para seguir viendo pedidos y boletas.
+        window.sessionStorage.setItem('mesa_sesion_anterior_' + token, sesionRef.current);
         const respuesta = await api.abrirSesion(token);
         guardarSesion(token, respuesta.sesionToken);
         sesionRef.current = respuesta.sesionToken;
@@ -320,9 +322,7 @@ export function Mesa() {
         </div>
       )}
 
-      {pedidos.length > 0 && pedidos[0] && (
-        <PedidoActual pedido={pedidos[0]} onVerBoleta={setBoleta} />
-      )}
+      <PedidoActual pedidos={pedidos} onVerBoleta={setBoleta} />
 
       <section className="mx-auto max-w-5xl px-4 pt-6 sm:px-5">
         {/* Barra de herramientas sobre la carta */}

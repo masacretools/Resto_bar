@@ -1,4 +1,5 @@
-import { Printer, X } from 'lucide-react';
+import { Download, Printer, X } from 'lucide-react';
+import { descargarBoleta } from '@/lib/boleta';
 import type { MetodoPago, Pedido } from '@/lib/types';
 
 const etiquetas: Record<MetodoPago, string> = {
@@ -88,7 +89,7 @@ export function Boleta({ pedido, onCerrar }: { pedido: Pedido; onCerrar: () => v
           </p>
         </div>
 
-        <div className="mt-3 flex gap-2 no-print">
+        <div className="mt-3 flex flex-wrap gap-2 no-print">
           <button
             type="button"
             onClick={() => window.print()}
@@ -98,8 +99,15 @@ export function Boleta({ pedido, onCerrar }: { pedido: Pedido; onCerrar: () => v
           </button>
           <button
             type="button"
+            onClick={() => descargarBoleta(pedido)}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-ambar/40 bg-ambar/10 py-2.5 text-sm font-bold text-ambar"
+          >
+            <Download size={16} /> Descargar boleta
+          </button>
+          <button
+            type="button"
             onClick={onCerrar}
-            className="rounded-xl bg-white/10 px-4 py-2.5 text-sm font-medium text-crema"
+            className="w-full rounded-xl bg-white/10 px-4 py-2.5 text-sm font-medium text-crema"
           >
             Cerrar
           </button>

@@ -470,9 +470,6 @@ async function liberarMesa(req, res) {
   const mesa = await buscar(param(req, "token"));
   if (!mesa)
     return json(res, { error: "Mesa no encontrada" }, 404);
-  if (mesa.sesionToken) {
-    await db.update(pedidos).set({ sesionToken: null }).where(eq4(pedidos.sesionToken, mesa.sesionToken));
-  }
   await db.update(mesas).set({ bloqueada: false, sesionToken: null, bloqueadaEn: null }).where(eq4(mesas.id, mesa.id));
   json(res, { ok: true, numero: mesa.numero });
 }
@@ -1043,12 +1040,14 @@ async function pedidosDeMesa(req, res) {
   if (!acceso.ok)
     return json(res, { error: acceso.error }, acceso.status);
   const tokenSesion = header(req, "x-sesion-mesa").trim();
-  if (!tokenSesion)
+  const tokenAnterior = header(req, "x-sesion-anterior").trim();
+  const tokens = [tokenSesion, tokenAnterior].filter(Boolean);
+  if (tokens.length === 0)
     return json(res, []);
   const rows = await db.select({ id: pedidos.id }).from(pedidos).where(
     and(
       eq8(pedidos.mesaId, acceso.mesa.id),
-      eq8(pedidos.sesionToken, tokenSesion)
+      inArray(pedidos.sesionToken, tokens)
     )
   ).orderBy(desc3(pedidos.id)).limit(20);
   const resumenes = await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)));
@@ -1107,12 +1106,24 @@ async function cambiarEstado(req, res) {
   if (!pedido)
     return json(res, { error: "Pedido no encontrado" }, 404);
   if (parsed.data.estado === "entregado") {
-    if (pedido.sesionToken) {
-      await db.update(pedidos).set({ sesionToken: null }).where(eq8(pedidos.sesionToken, pedido.sesionToken));
-    }
     await db.update(mesas).set({ bloqueada: false, sesionToken: null, bloqueadaEn: null }).where(eq8(mesas.id, pedido.mesaId));
   }
   json(res, await obtenerPedidoResumen(id));
+}
+async function eliminarPedido(req, res) {
+  const acceso = requiereAuth(req, ["cajero", "admin"]);
+  if (!acceso.ok)
+    return json(res, { error: acceso.error }, acceso.status);
+  const id = Number(param(req, "id"));
+  if (!Number.isInteger(id) || id <= 0)
+    return json(res, { error: "Pedido no v\xE1lido" }, 400);
+  const [pedido] = await db.select().from(pedidos).where(eq8(pedidos.id, id)).limit(1);
+  if (!pedido)
+    return json(res, { error: "Pedido no encontrado" }, 404);
+  await db.delete(pagos).where(eq8(pagos.pedidoId, id));
+  await db.delete(pedidoDetalles).where(eq8(pedidoDetalles.pedidoId, id));
+  await db.delete(pedidos).where(eq8(pedidos.id, id));
+  json(res, { ok: true, id, eliminado: true });
 }
 
 // src/handlers/productos.ts
@@ -1195,6 +1206,7 @@ var rutas = [
   { metodo: "GET", partes: ["pedidos", "historial", ":token"], handler: historialMesa },
   { metodo: "GET", partes: ["pedidos", ":id"], handler: getPedido },
   { metodo: "PATCH", partes: ["pedidos", ":id", "estado"], handler: cambiarEstado },
+  { metodo: "DELETE", partes: ["pedidos", ":id"], handler: eliminarPedido },
   { metodo: "GET", partes: ["pagos", "metodos"], handler: metodosPago },
   { metodo: "POST", partes: ["pagos"], handler: pagar },
   { metodo: "GET", partes: ["pagos", "pedido", ":pedidoId"], handler: pagosPorPedido },

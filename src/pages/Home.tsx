@@ -107,7 +107,7 @@ export function Home() {
 
         <section className="my-10 rounded-2xl border border-dashed border-ambar/20 p-6 text-center">
           <p className="font-display text-lg italic text-crema/70">
-            “La tecnología se nota lo justo, y el sabor lo es todo.”
+            “Buen servicio, buena mesa y el sabor que se recuerda.”
           </p>
         </section>
 

@@ -18,6 +18,7 @@ import { metodosPago, pagar, pagosPorPedido } from './handlers/pagos';
 import {
   cambiarEstado,
   crearPedido,
+  eliminarPedido,
   getPedido,
   historialMesa,
   pedidosCocina,
@@ -55,6 +56,7 @@ const rutas: Ruta[] = [
   { metodo: 'GET', partes: ['pedidos', 'historial', ':token'], handler: historialMesa },
   { metodo: 'GET', partes: ['pedidos', ':id'], handler: getPedido },
   { metodo: 'PATCH', partes: ['pedidos', ':id', 'estado'], handler: cambiarEstado },
+  { metodo: 'DELETE', partes: ['pedidos', ':id'], handler: eliminarPedido },
 
   { metodo: 'GET', partes: ['pagos', 'metodos'], handler: metodosPago },
   { metodo: 'POST', partes: ['pagos'], handler: pagar },

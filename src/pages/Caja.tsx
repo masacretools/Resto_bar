@@ -1,4 +1,4 @@
-import { Banknote, Check, CreditCard, Landmark, Smartphone, X } from 'lucide-react';
+import { Banknote, Check, CreditCard, Landmark, Smartphone, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthGuard } from '@/components/AuthGuard';
 import { Boleta } from '@/components/Boleta';
@@ -38,6 +38,7 @@ function CajaScreen() {
   const [selecciones, setSelecciones] = useState<Record<number, Seleccion>>({});
   const [confirmando, setConfirmando] = useState<number | null>(null);
   const [boleta, setBoleta] = useState<Pedido | null>(null);
+  const [borrando, setBorrando] = useState<Pedido | null>(null);
   const [error, setError] = useState('');
 
   const cargar = useCallback(async () => {
@@ -124,6 +125,21 @@ function CajaScreen() {
       await cargar();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo registrar el pago');
+    } finally {
+      setCobrando(null);
+    }
+  }
+
+  async function borrarPedido() {
+    if (!borrando) return;
+    setCobrando(borrando.id);
+    setError('');
+    try {
+      await api.eliminarPedido(borrando.id);
+      setBorrando(null);
+      await cargar();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo borrar el pedido');
     } finally {
       setCobrando(null);
     }
@@ -263,15 +279,24 @@ function CajaScreen() {
                       })}
                     </div>
 
-                    {sel && (
+                    <div className="mt-3 flex gap-2">
+                      {sel && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmando(pedido.id)}
+                          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-ambar py-2.5 text-sm font-extrabold text-nocturno hover:bg-amber-300"
+                        >
+                          <Check size={16} /> Confirmar pago
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => setConfirmando(pedido.id)}
-                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-ambar py-2.5 text-sm font-extrabold text-nocturno hover:bg-amber-300"
+                        onClick={() => setBorrando(pedido)}
+                        className="flex items-center justify-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-sm font-bold text-red-300 hover:bg-red-500/20"
                       >
-                        <Check size={16} /> Confirmar pago con {metodos.find((m) => m.id === sel.metodo)?.etiqueta}
+                        <Trash2 size={16} /> Borrar
                       </button>
-                    )}
+                    </div>
                   </div>
                 </article>
               );
@@ -337,6 +362,37 @@ function CajaScreen() {
                   <Check size={16} />
                 )}
                 {cobrando !== null ? 'Cobrando...' : 'Sí, cobrar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmación de borrado */}
+      {borrando && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4">
+          <div className="borde-dorado w-full max-w-sm rounded-3xl bg-carbon p-7 text-crema shadow-2xl">
+            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-red-300">Eliminar pedido</p>
+            <h3 className="font-display mt-3 text-2xl font-bold">¿Borrar pedido #{borrando.id}?</h3>
+            <p className="mt-2 text-sm text-crema/55">
+              Mesa {borrando.mesaNumero} · Total S/ {Number(borrando.total).toFixed(2)}.
+              Esta acción no se puede deshacer y tampoco deja boleta.
+            </p>
+            <div className="mt-6 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setBorrando(null)}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-crema/10 py-3 text-sm font-bold text-crema hover:bg-crema/20"
+              >
+                <X size={16} /> Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={borrarPedido}
+                disabled={cobrando !== null}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 py-3 text-sm font-extrabold text-white disabled:opacity-50"
+              >
+                <Trash2 size={16} /> Sí, borrar
               </button>
             </div>
           </div>

@@ -39,7 +39,11 @@ export function guardarSesion(tokenMesa: string, sesion: string): void {
 
 function cabeceraSesion(tokenMesa: string): Record<string, string> {
   const sesion = leerSesion(tokenMesa);
-  return sesion ? { 'x-sesion-mesa': sesion } : {};
+  if (!sesion) return {};
+  const cabeceras: Record<string, string> = { 'x-sesion-mesa': sesion };
+  const anterior = window.sessionStorage.getItem('mesa_sesion_anterior_' + tokenMesa);
+  if (anterior) cabeceras['x-sesion-anterior'] = anterior;
+  return cabeceras;
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -118,6 +122,10 @@ export const api = {
   pedidosPendientes: () => request<Pedido[]>('/api/pedidos/pendientes'),
   pedidosCocina: () => request<Pedido[]>('/api/pedidos/cocina'),
   pedido: (id: number) => request<Pedido>(`/api/pedidos/${id}`),
+  eliminarPedido: (id: number) =>
+    request<{ ok: boolean; id: number; eliminado: boolean }>(`/api/pedidos/${id}`, {
+      method: 'DELETE',
+    }),
 
   metodosPago: () => request<MetodoPagoInfo[]>('/api/pagos/metodos'),
   pagar: (

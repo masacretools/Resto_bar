@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db';
-import { mesas, pedidoDetalles, pedidos, productos } from '../db/schema';
+import { mesas, pagos, pedidoDetalles, pedidos, productos } from '../db/schema';
 import { requiereAuth } from '../lib/auth';
 import { header, json, leerBody, param } from '../lib/http';
 import { obtenerPedidoResumen } from '../lib/pedidos';
@@ -78,7 +78,9 @@ export async function pedidosDeMesa(req: IncomingMessage, res: ServerResponse): 
   // Solo los pedidos hechos en la sesión actual (lo que pidió "ahora").
   // Si la mesa está libre no hay sesión activa, devolvemos lista vacía.
   const tokenSesion = header(req, 'x-sesion-mesa').trim();
-  if (!tokenSesion) return json(res, []);
+  const tokenAnterior = header(req, 'x-sesion-anterior').trim();
+  const tokens = [tokenSesion, tokenAnterior].filter(Boolean);
+  if (tokens.length === 0) return json(res, []);
 
   const rows = await db
     .select({ id: pedidos.id })
@@ -86,7 +88,7 @@ export async function pedidosDeMesa(req: IncomingMessage, res: ServerResponse): 
     .where(
       and(
         eq(pedidos.mesaId, acceso.mesa.id),
-        eq(pedidos.sesionToken, tokenSesion),
+        inArray(pedidos.sesionToken, tokens),
       ),
     )
     .orderBy(desc(pedidos.id))
@@ -158,6 +160,8 @@ export async function cambiarEstado(req: IncomingMessage, res: ServerResponse): 
   const parsed = esquemaEstado.safeParse(await leerBody(req));
   if (!parsed.success) return json(res, { error: 'Estado no válido' }, 400);
 
+  // ENTREGADO: liberamos la mesa pero NO desvinculamos los pedidos de su
+  // sesión, para que el comensal pueda seguir viendo su boleta y sus pedidos.
   // Reparto de responsabilidades:
   // - Cocina: recibido → en_preparacion → listo (nunca entrega).
   // - Mozo: solo marca entregado (no puede iniciar la preparación).
@@ -178,12 +182,8 @@ export async function cambiarEstado(req: IncomingMessage, res: ServerResponse): 
   if (!pedido) return json(res, { error: 'Pedido no encontrado' }, 404);
 
   if (parsed.data.estado === 'entregado') {
-    if (pedido.sesionToken) {
-      await db
-        .update(pedidos)
-        .set({ sesionToken: null })
-        .where(eq(pedidos.sesionToken, pedido.sesionToken));
-    }
+    // Solo liberamos la mesa; los pedidos conservan su sesión para que el
+    // comensal pueda seguir viendo entregas y boletas de esa sesión.
     await db
       .update(mesas)
       .set({ bloqueada: false, sesionToken: null, bloqueadaEn: null })
@@ -191,4 +191,22 @@ export async function cambiarEstado(req: IncomingMessage, res: ServerResponse): 
   }
 
   json(res, await obtenerPedidoResumen(id));
+}
+
+/** Borra un pedido y sus detalles/pagos (solo cajero y admin). */
+export async function eliminarPedido(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const acceso = requiereAuth(req, ['cajero', 'admin']);
+  if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
+
+  const id = Number(param(req, 'id'));
+  if (!Number.isInteger(id) || id <= 0) return json(res, { error: 'Pedido no válido' }, 400);
+
+  const [pedido] = await db.select().from(pedidos).where(eq(pedidos.id, id)).limit(1);
+  if (!pedido) return json(res, { error: 'Pedido no encontrado' }, 404);
+
+  await db.delete(pagos).where(eq(pagos.pedidoId, id));
+  await db.delete(pedidoDetalles).where(eq(pedidoDetalles.pedidoId, id));
+  await db.delete(pedidos).where(eq(pedidos.id, id));
+
+  json(res, { ok: true, id, eliminado: true });
 }
