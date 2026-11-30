@@ -136,16 +136,35 @@ function AdministrarMesas() {
         {cargando ? (
           <p className="text-crema/50">Cargando QRs...</p>
         ) : (
-          <div id="imprimir-qr" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {mesas.map((mesa) => (
-              <TarjetaQR
-                key={mesa.id}
-                mesa={mesa}
-                liberando={liberando === mesa.token}
-                onLiberar={() => liberar(mesa)}
-              />
-            ))}
-          </div>
+          <>
+            <div id="imprimir-qr" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {mesas.map((mesa) => (
+                <TarjetaQR
+                  key={mesa.id}
+                  mesa={mesa}
+                  liberando={liberando === mesa.token}
+                  onLiberar={() => liberar(mesa)}
+                />
+              ))}
+            </div>
+
+            {/* Versión para imprimir: 2 tarjetas por hoja A4, agrupadas de 2 en 2. */}
+            <div id="imprimir-qr-hojas" className="hidden">
+              {Array.from({ length: Math.ceil(mesas.length / 2) }, (_, hoja) => (
+                <div key={hoja} className="hoja-qr">
+                  {mesas.slice(hoja * 2, hoja * 2 + 2).map((mesa) => (
+                    <div key={mesa.id} className="hoja-qr-celda">
+                      <TarjetaQR
+                        mesa={mesa}
+                        liberando={false}
+                        onLiberar={() => undefined}
+                      />
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </>
         )}
 
         <div className="borde-dorado mt-8 rounded-3xl bg-carbon/70 p-5 shadow-sm no-print">
@@ -174,7 +193,9 @@ function AdministrarMesas() {
           </div>
         </div>
 
-        <HistorialMesa />
+        <div className="no-print">
+          <HistorialMesa />
+        </div>
       </section>
     </main>
   );

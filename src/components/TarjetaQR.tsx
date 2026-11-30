@@ -12,13 +12,15 @@ export function TarjetaQR({
   mesa,
   liberando,
   onLiberar,
+  className = '',
 }: {
   mesa: MesaConQR;
   liberando: boolean;
   onLiberar: () => void;
+  className?: string;
 }) {
   return (
-    <article className="overflow-hidden rounded-2xl bg-[#f6f0e3] text-[#2b2319] shadow-lg ring-1 ring-[#9b7a46]/30">
+    <article className={`overflow-hidden rounded-2xl bg-[#f6f0e3] text-[#2b2319] shadow-lg ring-1 ring-[#9b7a46]/30 ${className}`}>
       {/* Cabecera de la tarjeta */}
       <div className="flex items-center justify-between border-b border-[#9b7a46]/25 px-4 py-3">
         <div className="flex items-center gap-2">
@@ -39,7 +41,7 @@ export function TarjetaQR({
         </span>
       </div>
 
-      <div className="px-4 py-5 text-center">
+      <div className="qr-cuerpo flex flex-col px-4 py-5 text-center">
         {/* QR */}
         <div className="mx-auto w-fit rounded-lg bg-white p-2 shadow-md ring-1 ring-[#9b7a46]/25">
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -145,16 +145,20 @@ body {
 }
 
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
   body * {
     visibility: hidden;
   }
-  #imprimir-qr,
-  #imprimir-qr *,
+  #imprimir-qr-hojas,
+  #imprimir-qr-hojas *,
   #boleta,
   #boleta * {
     visibility: visible;
   }
-  #imprimir-qr,
   #boleta {
     position: absolute;
     left: 0;
@@ -164,5 +168,68 @@ body {
   }
   .no-print {
     display: none !important;
+  }
+
+  /* La rejilla de pantalla NO se imprime. */
+  #imprimir-qr {
+    display: none !important;
+  }
+
+  /* Cada .hoja-qr es exactamente una hoja A4 con 2 tarjetas que la llenan. */
+  #imprimir-qr-hojas {
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  /* Cada hoja A4: 1 tarjeta arriba + 1 abajo, cada una ocupa media página. */
+  .hoja-qr {
+    display: flex;
+    flex-direction: column;
+    gap: 5mm;
+    width: 100%;
+  }
+  .hoja-qr:not(:last-child) {
+    break-after: page;
+    page-break-after: always;
+  }
+  .hoja-qr-celda {
+    display: flex;
+    height: 125mm;
+    overflow: hidden;
+  }
+  .hoja-qr-celda > article {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .qr-cuerpo {
+    flex: 1;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    padding: 2mm 6mm !important;
+  }
+  .hoja-qr-celda img {
+    height: 45mm !important;
+    width: 45mm !important;
+    max-width: 100% !important;
+    margin: 0 auto;
+    object-fit: contain;
+  }
+  .hoja-qr-celda .qr-cuerpo > div:first-child {
+    margin-bottom: 0 !important;
+  }
+  .hoja-qr .no-print {
+    display: none !important;
+  }
+
+  /* Boleta: una por hoja, sin saltos raros. */
+  #boleta {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

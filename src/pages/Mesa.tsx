@@ -45,10 +45,30 @@ export function Mesa() {
   // StrictMode ejecuta el efecto dos veces en desarrollo; solo abrimos sesión una.
   const iniciada = useRef(false);
 
+  const sesionRef = useRef<string | null>(null);
+
+  /** Abre (o reabre) la sesión de la mesa. Actualiza storage y estado. */
+  const iniciarSesion = useCallback(async (tokenMesa: string, reabrir = false) => {
+    const guardada = reabrir ? undefined : leerSesion(tokenMesa) ?? undefined;
+    const respuesta = await api.abrirSesion(tokenMesa, guardada);
+    guardarSesion(tokenMesa, respuesta.sesionToken);
+    sesionRef.current = respuesta.sesionToken;
+    setSesion(respuesta.sesionToken);
+    return respuesta;
+  }, []);
+
   const cargar = useCallback(async () => {
     try {
-      const [mesa, categorias, historial] = await Promise.all([
-        api.getMesa(token),
+      const mesa = await api.getMesa(token);
+
+      // Si el mozo entregó y liberó la mesa, nuestra sesión quedó vieja.
+      // La renovamos automáticamente para que los próximos pedidos se vean.
+      if (sesionRef.current && mesa.sesionToken !== sesionRef.current) {
+        setPedidos([]);
+        await iniciarSesion(token, true);
+      }
+
+      const [categorias, historial] = await Promise.all([
         api.getCarta(),
         api.pedidosDeMesa(token),
       ]);
@@ -64,7 +84,7 @@ export function Mesa() {
     } finally {
       setCargando(false);
     }
-  }, [token]);
+  }, [token, iniciarSesion]);
 
   const iniciar = useCallback(async (forzar = false) => {
     if (iniciada.current && !forzar) return;
@@ -73,10 +93,7 @@ export function Mesa() {
     setOcupada(false);
     setError('');
     try {
-      const guardada = leerSesion(token);
-      const respuesta = await api.abrirSesion(token, guardada ?? undefined);
-      guardarSesion(token, respuesta.sesionToken);
-      setSesion(respuesta.sesionToken);
+      const respuesta = await iniciarSesion(token);
       setNumeroMesa(respuesta.numero);
       await cargar();
     } catch (err) {
@@ -88,7 +105,7 @@ export function Mesa() {
     } finally {
       setCargando(false);
     }
-  }, [token, cargar]);
+  }, [token, cargar, iniciarSesion]);
 
   useEffect(() => {
     iniciar();
