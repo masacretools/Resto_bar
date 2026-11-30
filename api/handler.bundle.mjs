@@ -57,7 +57,7 @@ var estadoPedidoEnum = pgEnum("estado_pedido", [
   "listo",
   "entregado"
 ]);
-var metodoPagoEnum = pgEnum("metodo_pago", ["efectivo", "tarjeta", "transferencia"]);
+var metodoPagoEnum = pgEnum("metodo_pago", ["efectivo", "tarjeta", "transferencia", "yape", "plin"]);
 var estadoPagoEnum = pgEnum("estado_pago", ["pendiente", "pagado"]);
 var mesas = pgTable("mesas", {
   id: serial("id").primaryKey(),
@@ -127,6 +127,9 @@ var pagos = pgTable("pagos", {
   pedidoId: integer("pedido_id").notNull().references(() => pedidos.id),
   metodo: metodoPagoEnum("metodo").notNull(),
   monto: numeric("monto", { precision: 10, scale: 2 }).notNull(),
+  /** Id de transacción devuelto por el microservicio (o DEMO-...). */
+  transaccionId: varchar("transaccion_id", { length: 80 }),
+  detalle: text("detalle"),
   estado: estadoPagoEnum("estado").notNull().default("pagado"),
   registradoPor: integer("registrado_por").references(() => usuarios.id),
   creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow()
@@ -456,13 +459,14 @@ import { eq as eq5 } from "drizzle-orm";
 import { z as z2 } from "zod";
 
 // src/lib/pedidos.ts
-import { eq as eq4 } from "drizzle-orm";
+import { desc, eq as eq4 } from "drizzle-orm";
 async function obtenerPedidoResumen(pedidoId) {
   const [row] = await db.select({
     id: pedidos.id,
     estado: pedidos.estado,
     total: pedidos.total,
     creadoEn: pedidos.creadoEn,
+    pagadoEn: pedidos.pagadoEn,
     mesaNumero: mesas.numero,
     mesaToken: mesas.token
   }).from(pedidos).innerJoin(mesas, eq4(pedidos.mesaId, mesas.id)).where(eq4(pedidos.id, pedidoId)).limit(1);
@@ -475,22 +479,414 @@ async function obtenerPedidoResumen(pedidoId) {
     precioUnitario: pedidoDetalles.precioUnitario,
     notas: pedidoDetalles.notas
   }).from(pedidoDetalles).innerJoin(productos, eq4(pedidoDetalles.productoId, productos.id)).where(eq4(pedidoDetalles.pedidoId, pedidoId));
+  const [pago] = await db.select().from(pagos).where(eq4(pagos.pedidoId, pedidoId)).orderBy(desc(pagos.id)).limit(1);
   return {
     id: row.id,
     estado: row.estado,
     total: row.total,
     creadoEn: new Date(row.creadoEn).toISOString(),
+    pagadoEn: row.pagadoEn ? new Date(row.pagadoEn).toISOString() : null,
     mesaNumero: row.mesaNumero,
     mesaToken: row.mesaToken,
-    items
+    items,
+    pago: pago ? {
+      metodo: pago.metodo,
+      monto: pago.monto,
+      transaccionId: pago.transaccionId,
+      registradoEn: new Date(pago.creadoEn).toISOString()
+    } : null
   };
 }
+
+// src/services/pagos/adaptadores.ts
+import { randomBytes as randomBytes2 } from "node:crypto";
+
+// src/services/pagos/pasarelas.ts
+function pasarelaTarjeta() {
+  if (process.env.MERCADOPAGO_ACCESS_TOKEN?.trim())
+    return "mercadopago";
+  if (process.env.NIUBIZ_ACCESS_TOKEN?.trim() || process.env.NIUBIZ_API_KEY?.trim())
+    return "niubiz";
+  return null;
+}
+var ServicioMercadoPago = class {
+  metodo = "tarjeta";
+  nombre = "Mercado Pago";
+  async iniciar(s) {
+    const token = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim();
+    if (!token) {
+      return {
+        ok: false,
+        proveedor: this.metodo,
+        transaccionId: "",
+        estado: "rechazado",
+        pasarela: "mercadopago",
+        mensaje: "Falta MERCADOPAGO_ACCESS_TOKEN en las variables de entorno"
+      };
+    }
+    if (!s.tokenTarjeta) {
+      return {
+        ok: false,
+        proveedor: this.metodo,
+        transaccionId: "",
+        estado: "rechazado",
+        pasarela: "mercadopago",
+        mensaje: "Falta el token de tarjeta generado en el frontend"
+      };
+    }
+    try {
+      const res = await fetch("https://api.mercadopago.com/v1/payments", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+          "X-Idempotency-Key": `pedido-${s.pedidoId}-${s.referencia ?? ""}`
+        },
+        body: JSON.stringify({
+          transaction_amount: s.monto,
+          description: `Pedido #${s.pedidoId} - Restaurante Sabores`,
+          payment_method_id: "visa",
+          token: s.tokenTarjeta,
+          external_reference: `pedido-${s.pedidoId}`,
+          payer: { email: s.email ?? "cliente@restaurante.com" }
+        }),
+        signal: AbortSignal.timeout(15e3)
+      });
+      const data = await res.json().catch(() => ({}));
+      const aprobado = data.status === "approved" || data.status === "pending";
+      return {
+        ok: res.ok && aprobado,
+        proveedor: this.metodo,
+        transaccionId: data.id ? String(data.id) : "",
+        estado: data.status === "approved" ? "pagado" : data.status === "pending" ? "pendiente" : "rechazado",
+        pasarela: "mercadopago",
+        mensaje: data.status_detail ?? data.message ?? (res.ok ? "Pago registrado" : "Pago rechazado")
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        proveedor: this.metodo,
+        transaccionId: "",
+        estado: "rechazado",
+        pasarela: "mercadopago",
+        mensaje: error instanceof Error ? error.message : "No se pudo contactar con Mercado Pago"
+      };
+    }
+  }
+};
+var ServicioNiubiz = class {
+  metodo = "tarjeta";
+  nombre = "Niubiz";
+  async iniciar(s) {
+    const token = process.env.NIUBIZ_ACCESS_TOKEN?.trim();
+    if (!token) {
+      return {
+        ok: false,
+        proveedor: this.metodo,
+        transaccionId: "",
+        estado: "rechazado",
+        pasarela: "niubiz",
+        mensaje: "Falta NIUBIZ_ACCESS_TOKEN en las variables de entorno"
+      };
+    }
+    if (!s.tokenTarjeta) {
+      return {
+        ok: false,
+        proveedor: this.metodo,
+        transaccionId: "",
+        estado: "rechazado",
+        pasarela: "niubiz",
+        mensaje: "Falta el token de tarjeta generado con la sessionKey de Niubiz"
+      };
+    }
+    try {
+      const res = await fetch("https://apisaltpay.niubiz.com.pe/payment/authorize", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          channel: "web",
+          capture: true,
+          amount: s.monto.toFixed(2),
+          currency: "PEN",
+          cardToken: s.tokenTarjeta,
+          externalReference: `pedido-${s.pedidoId}`
+        }),
+        signal: AbortSignal.timeout(15e3)
+      });
+      const data = await res.json().catch(() => ({}));
+      const aprobado = data.status === "Aprobada" || data.status === "APROBADA" || data.status === "approved";
+      return {
+        ok: res.ok && aprobado,
+        proveedor: this.metodo,
+        transaccionId: data.transactionId ?? "",
+        estado: aprobado ? "pagado" : "rechazado",
+        pasarela: "niubiz",
+        mensaje: data.description ?? (aprobado ? "Pago aprobado" : "Pago rechazado")
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        proveedor: this.metodo,
+        transaccionId: "",
+        estado: "rechazado",
+        pasarela: "niubiz",
+        mensaje: error instanceof Error ? error.message : "No se pudo contactar con Niubiz"
+      };
+    }
+  }
+};
+
+// src/services/pagos/adaptadores.ts
+var demo = (metodo) => `DEMO-${metodo.toUpperCase()}-${randomBytes2(4).toString("hex").toUpperCase()}`;
+var configurado = (nombre) => Boolean(process.env[nombre]?.trim());
+var ServicioYape = class {
+  metodo = "yape";
+  nombre = "Yape";
+  async iniciar(s) {
+    const url2 = process.env.YAPE_API_URL?.trim();
+    const token = process.env.YAPE_API_TOKEN?.trim();
+    if (url2 && token) {
+      try {
+        const res = await fetch(url2, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+          body: JSON.stringify({ amount: s.monto, reference: s.referencia ?? `pedido-${s.pedidoId}` }),
+          signal: AbortSignal.timeout(1e4)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return {
+            ok: false,
+            proveedor: this.metodo,
+            transaccionId: "",
+            estado: "rechazado",
+            mensaje: data.message ?? "Yape rechaz\xF3 el cobro"
+          };
+        }
+        return {
+          ok: true,
+          proveedor: this.metodo,
+          transaccionId: data.id ?? demo(this.metodo),
+          estado: data.status === "completed" ? "pagado" : "pendiente",
+          mensaje: "Pago con Yape registrado",
+          detalle: { referencia: s.referencia ?? "" }
+        };
+      } catch (error) {
+        return {
+          ok: false,
+          proveedor: this.metodo,
+          transaccionId: "",
+          estado: "rechazado",
+          mensaje: error instanceof Error ? error.message : "No se pudo contactar con Yape"
+        };
+      }
+    }
+    return {
+      ok: true,
+      proveedor: this.metodo,
+      transaccionId: demo(this.metodo),
+      estado: "pagado",
+      mensaje: "Yape registrado (modo demostraci\xF3n). Configura YAPE_API_URL para cobros reales.",
+      detalle: { referencia: s.referencia ?? "" }
+    };
+  }
+};
+var ServicioTransferencia = class {
+  metodo = "transferencia";
+  nombre = "Transferencia";
+  async iniciar(s) {
+    const url2 = process.env.TRANSFERENCIA_API_URL?.trim();
+    const token = process.env.TRANSFERENCIA_API_TOKEN?.trim();
+    if (url2 && token) {
+      try {
+        const res = await fetch(url2, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+          body: JSON.stringify({ amount: s.monto, reference: s.referencia ?? `pedido-${s.pedidoId}` }),
+          signal: AbortSignal.timeout(1e4)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return {
+            ok: false,
+            proveedor: this.metodo,
+            transaccionId: "",
+            estado: "rechazado",
+            mensaje: data.message ?? "La transferencia fue rechazada"
+          };
+        }
+        return {
+          ok: true,
+          proveedor: this.metodo,
+          transaccionId: data.id ?? demo(this.metodo),
+          estado: "pagado",
+          mensaje: "Transferencia verificada",
+          detalle: { banco: data.banco ?? "", referencia: s.referencia ?? "" }
+        };
+      } catch (error) {
+        return {
+          ok: false,
+          proveedor: this.metodo,
+          transaccionId: "",
+          estado: "rechazado",
+          mensaje: error instanceof Error ? error.message : "No se pudo verificar la transferencia"
+        };
+      }
+    }
+    return {
+      ok: true,
+      proveedor: this.metodo,
+      transaccionId: demo(this.metodo),
+      estado: "pagado",
+      mensaje: "Transferencia registrada (modo demostraci\xF3n).",
+      detalle: { banco: process.env.BANCO_NOMBRE ?? "", referencia: s.referencia ?? "" }
+    };
+  }
+};
+var ServicioTarjeta = class {
+  metodo = "tarjeta";
+  nombre = "Tarjeta";
+  async iniciar(s) {
+    const pasarela = pasarelaTarjeta();
+    if (pasarela === "mercadopago")
+      return new ServicioMercadoPago().iniciar(s);
+    if (pasarela === "niubiz")
+      return new ServicioNiubiz().iniciar(s);
+    const url2 = process.env.TARJETA_API_URL?.trim();
+    const key = process.env.TARJETA_API_KEY?.trim();
+    if (url2 && key) {
+      try {
+        const res = await fetch(url2, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+          body: JSON.stringify({ amount: s.monto, currency: "PEN", reference: `pedido-${s.pedidoId}` }),
+          signal: AbortSignal.timeout(1e4)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return {
+            ok: false,
+            proveedor: this.metodo,
+            transaccionId: "",
+            estado: "rechazado",
+            mensaje: data.message ?? "La tarjeta fue rechazada"
+          };
+        }
+        return {
+          ok: true,
+          proveedor: this.metodo,
+          transaccionId: data.id ?? demo(this.metodo),
+          estado: data.status === "paid" ? "pagado" : "pendiente",
+          mensaje: "Pago con tarjeta aprobado",
+          detalle: { ultimos: data.last4 ? `\u2022\u2022\u2022\u2022 ${data.last4}` : "" }
+        };
+      } catch (error) {
+        return {
+          ok: false,
+          proveedor: this.metodo,
+          transaccionId: "",
+          estado: "rechazado",
+          mensaje: error instanceof Error ? error.message : "No se pudo procesar la tarjeta"
+        };
+      }
+    }
+    return {
+      ok: true,
+      proveedor: this.metodo,
+      transaccionId: demo(this.metodo),
+      estado: "pagado",
+      mensaje: "Tarjeta registrada (modo demostraci\xF3n). Configura TARJETA_API_URL para cobros reales."
+    };
+  }
+};
+var ServicioEfectivo = class {
+  metodo = "efectivo";
+  nombre = "Efectivo";
+  async iniciar(s) {
+    return {
+      ok: true,
+      proveedor: this.metodo,
+      transaccionId: demo(this.metodo),
+      estado: "pagado",
+      mensaje: "Pago en efectivo registrado en caja",
+      detalle: { referencia: s.referencia ?? "" }
+    };
+  }
+};
+var ServicioPlin = class {
+  metodo = "plin";
+  nombre = "Plin";
+  async iniciar(s) {
+    const url2 = process.env.PLIN_API_URL?.trim();
+    const token = process.env.PLIN_API_TOKEN?.trim();
+    if (url2 && token) {
+      try {
+        const res = await fetch(url2, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+          body: JSON.stringify({ amount: s.monto, reference: s.referencia ?? `pedido-${s.pedidoId}` }),
+          signal: AbortSignal.timeout(1e4)
+        });
+        const data = await res.json().catch(() => ({}));
+        return {
+          ok: res.ok,
+          proveedor: this.metodo,
+          transaccionId: data.id ?? demo(this.metodo),
+          estado: res.ok ? "pagado" : "rechazado",
+          pasarela: "manual",
+          mensaje: data.message ?? (res.ok ? "Plin verificado" : "Plin rechazado")
+        };
+      } catch (error) {
+        return {
+          ok: false,
+          proveedor: this.metodo,
+          transaccionId: "",
+          estado: "rechazado",
+          mensaje: error instanceof Error ? error.message : "No se pudo verificar Plin"
+        };
+      }
+    }
+    return {
+      ok: true,
+      proveedor: this.metodo,
+      transaccionId: demo(this.metodo),
+      estado: "pagado",
+      mensaje: "Plin registrado por n\xFAmero de operaci\xF3n (modo demostraci\xF3n).",
+      detalle: { referencia: s.referencia ?? "" }
+    };
+  }
+};
+var procesadores = {
+  efectivo: new ServicioEfectivo(),
+  yape: new ServicioYape(),
+  plin: new ServicioPlin(),
+  transferencia: new ServicioTransferencia(),
+  tarjeta: new ServicioTarjeta()
+};
+var metodosDisponibles = Object.values(procesadores).map((p) => ({
+  metodo: p.metodo,
+  nombre: p.metodo === "tarjeta" && pasarelaTarjeta() === "mercadopago" ? "Tarjeta \xB7 Mercado Pago" : p.metodo === "tarjeta" && pasarelaTarjeta() === "niubiz" ? "Tarjeta \xB7 Niubiz" : p.nombre,
+  configurado: p.metodo === "efectivo" || p.metodo === "yape" && configurado("YAPE_API_URL") || p.metodo === "plin" && configurado("PLIN_API_URL") || p.metodo === "transferencia" && configurado("TRANSFERENCIA_API_URL") || p.metodo === "tarjeta" && Boolean(pasarelaTarjeta() || configurado("TARJETA_API_URL"))
+}));
 
 // src/handlers/pagos.ts
 var esquemaPago = z2.object({
   pedidoId: z2.number().int().positive(),
-  metodo: z2.enum(["efectivo", "tarjeta", "transferencia"])
+  metodo: z2.enum(["efectivo", "tarjeta", "transferencia", "yape", "plin"]),
+  referencia: z2.string().max(60).optional(),
+  tokenTarjeta: z2.string().max(300).optional(),
+  email: z2.string().email().optional(),
+  documento: z2.string().max(20).optional()
 });
+function metodosPago(req, res) {
+  const acceso = requiereAuth(req, ["cajero", "admin", "mozo"]);
+  if (!acceso.ok)
+    return json(res, { error: acceso.error }, acceso.status);
+  json(res, metodosDisponibles);
+}
 async function pagar(req, res) {
   const acceso = requiereAuth(req, ["cajero", "admin"]);
   if (!acceso.ok)
@@ -504,15 +900,36 @@ async function pagar(req, res) {
   if (pedido.estado !== "pendiente_pago") {
     return json(res, { error: "El pedido ya fue pagado o no est\xE1 pendiente de pago" }, 409);
   }
+  const procesador = procesadores[parsed.data.metodo];
+  const resultado = await procesador.iniciar({
+    pedidoId: pedido.id,
+    monto: Number(pedido.total),
+    referencia: parsed.data.referencia,
+    tokenTarjeta: parsed.data.tokenTarjeta,
+    email: parsed.data.email,
+    documento: parsed.data.documento
+  });
+  if (!resultado.ok || resultado.estado === "rechazado") {
+    return json(res, { error: resultado.mensaje, transaccion: resultado }, 402);
+  }
   await db.insert(pagos).values({
     pedidoId: pedido.id,
     metodo: parsed.data.metodo,
     monto: pedido.total,
+    transaccionId: resultado.transaccionId,
+    detalle: resultado.detalle ? JSON.stringify(resultado.detalle) : null,
     estado: "pagado",
     registradoPor: acceso.usuario.sub
   });
   await db.update(pedidos).set({ estado: "recibido", pagadoEn: /* @__PURE__ */ new Date() }).where(eq5(pedidos.id, pedido.id));
-  json(res, await obtenerPedidoResumen(pedido.id), 201);
+  json(
+    res,
+    {
+      ...await obtenerPedidoResumen(pedido.id),
+      transaccion: resultado
+    },
+    201
+  );
 }
 async function pagosPorPedido(req, res) {
   const acceso = requiereAuth(req, ["cajero", "admin"]);
@@ -523,7 +940,7 @@ async function pagosPorPedido(req, res) {
 }
 
 // src/handlers/pedidos.ts
-import { and, desc, eq as eq7, inArray } from "drizzle-orm";
+import { and, desc as desc2, eq as eq7, inArray } from "drizzle-orm";
 import { z as z3 } from "zod";
 
 // src/lib/sesion.ts
@@ -599,7 +1016,7 @@ async function pedidosDeMesa(req, res) {
       eq7(pedidos.mesaId, acceso.mesa.id),
       eq7(pedidos.sesionToken, tokenSesion)
     )
-  ).orderBy(desc(pedidos.id)).limit(20);
+  ).orderBy(desc2(pedidos.id)).limit(20);
   const resumenes = await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)));
   json(res, resumenes.filter(Boolean));
 }
@@ -611,7 +1028,7 @@ async function historialMesa(req, res) {
   const [mesa] = await db.select().from(mesas).where(eq7(mesas.token, tokenMesa)).limit(1);
   if (!mesa)
     return json(res, { error: "Mesa no encontrada" }, 404);
-  const rows = await db.select({ id: pedidos.id }).from(pedidos).where(eq7(pedidos.mesaId, mesa.id)).orderBy(desc(pedidos.id)).limit(100);
+  const rows = await db.select({ id: pedidos.id }).from(pedidos).where(eq7(pedidos.mesaId, mesa.id)).orderBy(desc2(pedidos.id)).limit(100);
   const resumenes = await Promise.all(rows.map((r) => obtenerPedidoResumen(r.id)));
   json(res, { mesa: mesa.numero, pedidos: resumenes.filter(Boolean) });
 }
@@ -743,6 +1160,7 @@ var rutas = [
   { metodo: "GET", partes: ["pedidos", "historial", ":token"], handler: historialMesa },
   { metodo: "GET", partes: ["pedidos", ":id"], handler: getPedido },
   { metodo: "PATCH", partes: ["pedidos", ":id", "estado"], handler: cambiarEstado },
+  { metodo: "GET", partes: ["pagos", "metodos"], handler: metodosPago },
   { metodo: "POST", partes: ["pagos"], handler: pagar },
   { metodo: "GET", partes: ["pagos", "pedido", ":pedidoId"], handler: pagosPorPedido },
   { metodo: "GET", partes: ["cloudinary", "firmar"], handler: firmar },

@@ -63,6 +63,21 @@ Las variables de Cloudinary son opcionales: si no las pones, los platos se muest
   añadir platos/cócteles nuevos (es idempotente: actualiza por nombre, no duplica).
 - Si la BD es anterior al historial por sesión, ejecuta una vez
   `npx tsx scripts/add-sesion-pedidos.ts` para añadir `pedidos.sesion_token`.
+- Para los microservicios de pago ejecuta `npx tsx scripts/add-microservicios-pagos.ts`
+  (añade `yape` al enum y los campos `transaccion_id`/`detalle`).
+
+### Cobros reales con tarjeta
+
+1. Crea cuenta en **Mercado Pago** o **Niubiz** y obtén tus credenciales.
+2. En Vercel → Environment Variables agrega (según tu pasarela):
+   - `MERCADOPAGO_ACCESS_TOKEN` (privado, servidor) y `VITE_MERCADOPAGO_PUBLIC_KEY` (público, navegador).
+   - O `NIUBIZ_ACCESS_TOKEN` (si usas Niubiz).
+   - Si hay ambas, gana Mercado Pago.
+3. Haz **Redeploy**. En `/caja`, al elegir Tarjeta aparece el formulario que tokeniza los datos
+   directamente con la pasarela; el servidor solo recibe el token, nunca el número de tarjeta.
+4. **Yape y transferencia no son APIs públicas**: requieren convenio/negocio con el proveedor.
+   Hasta entonces funcionan por número de operación (referencia) y confirmación en caja.
+5. Sin credenciales, todos los métodos siguen en **modo demostración** (`DEMO-...`).
 - `vercel.json` incluye un rewrite SPA para que `/mesa/:token`, `/caja`, etc. sirvan `index.html` sin afectar `/api`.
 
 ## 3. Inicializar la BD (una vez)

@@ -102,7 +102,11 @@ Scripts: `npm run build` (Vite → `dist/`), `npm run typecheck`, `npm run previ
 - **QR con sesión**: el primero que escanea toma la mesa; otros reciben 409 "Mesa ocupada".
 - El comensal ve **solo los pedidos de su sesión actual**; al liberar la mesa desaparecen de su vista,
   pero **cocina y admin** pueden consultar el historial completo por mesa desde `/cocina` y `/admin/mesas`.
-- Pago en caja (efectivo/tarjeta/transferencia) → nace la comanda.
+- **Pagos**: efectivo, **Yape**, **Plin**, transferencia y tarjeta. Cada uno es un adaptador
+  independiente en `src/services/pagos/`. Por ahora funcionan en modo demostración (referencia de
+  operación); las pasarelas reales se dejan para después. Ver variables en `.env.example`.
+- **Boleta imprimible**: al cobrar en caja se muestra una boleta con platos, total, método de pago
+  y número de operación. El comensal también puede verla desde "Tus pedidos" con **Ver boleta**.
 - Cocina actualiza sola cada 3s y avanza hasta **listo** (no marca entregado).
 - **Mozo** (`/salon`): ve comandas listas, marca entregas y libera mesas. No puede cobrar ni iniciar preparación.
 - Panel admin: ver/imprimir QR, crear mesas y liberar mesas.

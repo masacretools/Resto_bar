@@ -2,6 +2,7 @@
 import { CheckCircle2, Lock, RefreshCw, Search, ShoppingBag } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Boleta } from '@/components/Boleta';
 import { EstadoBadge } from '@/components/EstadoBadge';
 import {
   ApiError,
@@ -33,6 +34,7 @@ export function Mesa() {
   const [enviando, setEnviando] = useState(false);
   const [confirmado, setConfirmado] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [boleta, setBoleta] = useState<Pedido | null>(null);
   const [categoriaActiva, setCategoriaActiva] = useState<number | 'todas'>('todas');
   const [busqueda, setBusqueda] = useState('');
   // Paginación estilo libro: una categoría por "página" de la carta.
@@ -545,10 +547,20 @@ export function Mesa() {
                     </li>
                   ))}
                 </ul>
-                {pedido.estado === 'pendiente_pago' && (
+                {pedido.estado === 'pendiente_pago' ? (
                   <p className="mt-2 text-xs font-medium text-ambar/90">
                     Falta pagar en caja. Aún no llega a cocina.
                   </p>
+                ) : (
+                  pedido.pago && (
+                    <button
+                      type="button"
+                      onClick={() => setBoleta(pedido)}
+                      className="mt-3 rounded-full border border-ambar/40 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-ambar hover:bg-ambar/10"
+                    >
+                      Ver boleta · {pedido.pago.metodo}
+                    </button>
+                  )
                 )}
               </article>
             ))}
@@ -593,6 +605,8 @@ export function Mesa() {
           </div>
         </div>
       )}
+
+      {boleta && <Boleta pedido={boleta} onCerrar={() => setBoleta(null)} />}
     </main>
   );
 }

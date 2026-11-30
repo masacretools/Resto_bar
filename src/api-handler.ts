@@ -13,7 +13,7 @@ import {
   qrMesa,
   todosLosQR,
 } from './handlers/mesas';
-import { pagar, pagosPorPedido } from './handlers/pagos';
+import { metodosPago, pagar, pagosPorPedido } from './handlers/pagos';
 import {
   cambiarEstado,
   crearPedido,
@@ -54,6 +54,7 @@ const rutas: Ruta[] = [
   { metodo: 'GET', partes: ['pedidos', ':id'], handler: getPedido },
   { metodo: 'PATCH', partes: ['pedidos', ':id', 'estado'], handler: cambiarEstado },
 
+  { metodo: 'GET', partes: ['pagos', 'metodos'], handler: metodosPago },
   { metodo: 'POST', partes: ['pagos'], handler: pagar },
   { metodo: 'GET', partes: ['pagos', 'pedido', ':pedidoId'], handler: pagosPorPedido },
 

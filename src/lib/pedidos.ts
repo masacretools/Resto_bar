@@ -1,7 +1,7 @@
-import { eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { db } from '../db';
-import { mesas, pedidoDetalles, pedidos, productos } from '../db/schema';
-import type { EstadoPedido, PedidoResumen } from './types';
+import { mesas, pagos, pedidoDetalles, pedidos, productos } from '../db/schema';
+import type { EstadoPedido, MetodoPago, PedidoResumen } from './types';
 
 export async function obtenerPedidoResumen(pedidoId: number): Promise<PedidoResumen | null> {
   const [row] = await db
@@ -10,6 +10,7 @@ export async function obtenerPedidoResumen(pedidoId: number): Promise<PedidoResu
       estado: pedidos.estado,
       total: pedidos.total,
       creadoEn: pedidos.creadoEn,
+      pagadoEn: pedidos.pagadoEn,
       mesaNumero: mesas.numero,
       mesaToken: mesas.token,
     })
@@ -32,13 +33,29 @@ export async function obtenerPedidoResumen(pedidoId: number): Promise<PedidoResu
     .innerJoin(productos, eq(pedidoDetalles.productoId, productos.id))
     .where(eq(pedidoDetalles.pedidoId, pedidoId));
 
+  const [pago] = await db
+    .select()
+    .from(pagos)
+    .where(eq(pagos.pedidoId, pedidoId))
+    .orderBy(desc(pagos.id))
+    .limit(1);
+
   return {
     id: row.id,
     estado: row.estado as EstadoPedido,
     total: row.total,
     creadoEn: new Date(row.creadoEn).toISOString(),
+    pagadoEn: row.pagadoEn ? new Date(row.pagadoEn).toISOString() : null,
     mesaNumero: row.mesaNumero,
     mesaToken: row.mesaToken,
     items,
+    pago: pago
+      ? {
+          metodo: pago.metodo as MetodoPago,
+          monto: pago.monto,
+          transaccionId: pago.transaccionId,
+          registradoEn: new Date(pago.creadoEn).toISOString(),
+        }
+      : null,
   };
 }

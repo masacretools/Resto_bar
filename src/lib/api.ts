@@ -3,6 +3,8 @@ import type {
   DatosProducto,
   Mesa,
   MesaConQR,
+  MetodoPago,
+  MetodoPagoInfo,
   Pedido,
   ProductoAdmin,
   Usuario,
@@ -115,11 +117,20 @@ export const api = {
   pedidosCocina: () => request<Pedido[]>('/api/pedidos/cocina'),
   pedido: (id: number) => request<Pedido>(`/api/pedidos/${id}`),
 
-  pagar: (pedidoId: number, metodo: 'efectivo' | 'tarjeta' | 'transferencia') =>
-    request<Pedido>('/api/pagos', {
-      method: 'POST',
-      body: JSON.stringify({ pedidoId, metodo }),
-    }),
+  metodosPago: () => request<MetodoPagoInfo[]>('/api/pagos/metodos'),
+  pagar: (
+    pedidoId: number,
+    metodo: MetodoPago,
+    referencia?: string,
+    datosTarjeta?: { tokenTarjeta: string; email?: string; documento?: string },
+  ) =>
+    request<Pedido & { transaccion?: { transaccionId: string; mensaje: string; pasarela?: string } }>(
+      '/api/pagos',
+      {
+        method: 'POST',
+        body: JSON.stringify({ pedidoId, metodo, referencia, ...datosTarjeta }),
+      },
+    ),
 
   cambiarEstado: (
     pedidoId: number,

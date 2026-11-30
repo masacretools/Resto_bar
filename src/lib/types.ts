@@ -1,5 +1,13 @@
 export type Rol = 'admin' | 'cajero' | 'cocina' | 'mozo';
 
+export type MetodoPago = 'efectivo' | 'tarjeta' | 'transferencia' | 'yape' | 'plin';
+
+export interface MetodoPagoInfo {
+  metodo: MetodoPago;
+  nombre: string;
+  configurado: boolean;
+}
+
 export type EstadoPedido =
   | 'pendiente_pago'
   | 'pagado'
@@ -49,14 +57,23 @@ export interface ItemPedido {
   notas: string | null;
 }
 
+export interface PagoResumen {
+  metodo: MetodoPago;
+  monto: string;
+  transaccionId: string | null;
+  registradoEn: string;
+}
+
 export interface Pedido {
   id: number;
   estado: EstadoPedido;
   total: string;
   creadoEn: string;
+  pagadoEn?: string | null;
   mesaNumero: string;
   mesaToken: string;
   items: ItemPedido[];
+  pago?: PagoResumen | null;
 }
 
 export interface Usuario {

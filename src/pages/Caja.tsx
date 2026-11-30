@@ -1,22 +1,38 @@
 
-import { Banknote, CreditCard, Landmark } from 'lucide-react';
+import { Banknote, CreditCard, Landmark, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthGuard } from '@/components/AuthGuard';
+import { Boleta } from '@/components/Boleta';
+import { FormularioTarjeta, type DatosTarjeta } from '@/components/FormularioTarjeta';
 import { EmptyState, LiveBadge, PanelHeader } from '@/components/PanelHeader';
 import { api } from '@/lib/api';
-import type { Pedido } from '@/lib/types';
+import type { MetodoPago, Pedido } from '@/lib/types';
 import { usePolling } from '@/lib/usePolling';
 
-const metodos = [
+const VITE_MP_PUBLIC_KEY = import.meta.env.VITE_MERCADOPAGO_PUBLIC_KEY as string | undefined;
+
+const metodos: Array<{
+  id: MetodoPago;
+  etiqueta: string;
+  icono: typeof Banknote;
+  color: string;
+  referencia?: boolean;
+}> = [
   { id: 'efectivo', etiqueta: 'Efectivo', icono: Banknote, color: 'bg-emerald-600 hover:bg-emerald-700' },
-  { id: 'tarjeta', etiqueta: 'Tarjeta', icono: CreditCard, color: 'bg-sky-600 hover:bg-sky-700' },
-  { id: 'transferencia', etiqueta: 'Transferencia', icono: Landmark, color: 'bg-violet-600 hover:bg-violet-700' },
-] as const;
+  { id: 'yape', etiqueta: 'Yape', icono: Smartphone, color: 'bg-violet-600 hover:bg-violet-700', referencia: true },
+  { id: 'plin', etiqueta: 'Plin', icono: Smartphone, color: 'bg-indigo-600 hover:bg-indigo-700', referencia: true },
+  { id: 'transferencia', etiqueta: 'Transferencia', icono: Landmark, color: 'bg-sky-600 hover:bg-sky-700', referencia: true },
+  { id: 'tarjeta', etiqueta: 'Tarjeta', icono: CreditCard, color: 'bg-slate-600 hover:bg-slate-700' },
+];
 
 function CajaScreen() {
   const [pendientes, setPendientes] = useState<Pedido[]>([]);
   const [cargando, setCargando] = useState(true);
   const [cobrando, setCobrando] = useState<number | null>(null);
+  const [referencia, setReferencia] = useState('');
+  const [proveedorActivo, setProveedorActivo] = useState<MetodoPago | null>(null);
+  const [datosTarjeta, setDatosTarjeta] = useState<DatosTarjeta | null>(null);
+  const [boleta, setBoleta] = useState<Pedido | null>(null);
   const [error, setError] = useState('');
 
   const cargar = useCallback(async () => {
@@ -36,11 +52,31 @@ function CajaScreen() {
   // Nuevos pedidos aparecen solos sin recargar.
   usePolling(() => void cargar(), 3000);
 
-  async function cobrar(pedido: Pedido, metodo: (typeof metodos)[number]['id']) {
+  async function cobrar(pedido: Pedido, metodo: MetodoPago) {
+    const necesitaRef = metodos.find((m) => m.id === metodo)?.referencia;
+    if (necesitaRef && !referencia.trim()) {
+      setError('Ingresa la referencia de la operación antes de cobrar.');
+      setProveedorActivo(metodo);
+      return;
+    }
+    if (metodo === 'tarjeta' && VITE_MP_PUBLIC_KEY && !datosTarjeta) {
+      setError('Primero prepara la tarjeta con Mercado Pago.');
+      setProveedorActivo(metodo);
+      return;
+    }
     setCobrando(pedido.id);
     setError('');
     try {
-      await api.pagar(pedido.id, metodo);
+      const cobrado = await api.pagar(
+        pedido.id,
+        metodo,
+        referencia.trim() || undefined,
+        metodo === 'tarjeta' ? (datosTarjeta ?? undefined) : undefined,
+      );
+      setBoleta(cobrado);
+      setReferencia('');
+      setProveedorActivo(null);
+      setDatosTarjeta(null);
       await cargar();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo registrar el pago');
@@ -127,7 +163,30 @@ function CajaScreen() {
                     <span>⚠️</span> La comanda no llega a cocina hasta registrar el pago.
                   </p>
 
-                  <div className="mt-4 grid grid-cols-3 gap-2">
+                  {proveedorActivo === 'tarjeta' && VITE_MP_PUBLIC_KEY && (
+                    <FormularioTarjeta
+                      onToken={(datos) => {
+                        setDatosTarjeta(datos);
+                        if (datos) setError('');
+                      }}
+                    />
+                  )}
+
+                  {proveedorActivo && metodos.find((m) => m.id === proveedorActivo)?.referencia && (
+                    <div className="mt-3">
+                      <input
+                        value={referencia}
+                        onChange={(e) => setReferencia(e.target.value)}
+                        placeholder="Nº de operación / referencia"
+                        className="w-full rounded-xl border border-ambar/25 bg-nocturno px-3 py-2 text-xs text-crema outline-none placeholder:text-crema/30 focus:border-ambar"
+                      />
+                      <p className="mt-1 text-[10px] text-ambar/70">
+                        Referencia para {metodos.find((m) => m.id === proveedorActivo)?.etiqueta ?? ''}.
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
                     {metodos.map((metodo) => {
                       const Icono = metodo.icono;
                       return (
@@ -135,15 +194,32 @@ function CajaScreen() {
                           key={metodo.id}
                           type="button"
                           disabled={cobrando === pedido.id}
-                          onClick={() => cobrar(pedido, metodo.id)}
-                          className={`flex flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-xs font-bold text-white transition disabled:opacity-50 ${metodo.color}`}
+                          onClick={() => {
+                            if (metodo.referencia || (metodo.id === 'tarjeta' && VITE_MP_PUBLIC_KEY)) {
+                              setProveedorActivo(metodo.id);
+                            } else {
+                              void cobrar(pedido, metodo.id);
+                            }
+                          }}
+                          title={proveedorActivo === metodo.id ? 'Vuelve a pulsar para confirmar' : undefined}
+                          className={`flex flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-xs font-bold text-white transition disabled:opacity-50 ${
+                            proveedorActivo === metodo.id
+                              ? 'ring-2 ring-ambar ring-offset-2 ring-offset-carbon ' + metodo.color
+                              : metodo.color
+                          }`}
                         >
                           {cobrando === pedido.id ? (
                             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                           ) : (
                             <Icono size={18} />
                           )}
-                          {cobrando === pedido.id ? 'Cobrando' : metodo.etiqueta}
+                          {cobrando === pedido.id
+                            ? 'Cobrando'
+                            : proveedorActivo === metodo.id
+                              ? metodo.id === 'tarjeta' && !datosTarjeta
+                                ? 'Tarjeta'
+                                : 'Confirmar'
+                              : metodo.etiqueta}
                         </button>
                       );
                     })}
@@ -154,6 +230,8 @@ function CajaScreen() {
           </div>
         )}
       </section>
+
+      {boleta && <Boleta pedido={boleta} onCerrar={() => setBoleta(null)} />}
     </main>
   );
 }

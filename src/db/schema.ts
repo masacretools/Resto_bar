@@ -23,7 +23,7 @@ export const estadoPedidoEnum = pgEnum('estado_pedido', [
   'entregado',
 ]);
 
-export const metodoPagoEnum = pgEnum('metodo_pago', ['efectivo', 'tarjeta', 'transferencia']);
+export const metodoPagoEnum = pgEnum('metodo_pago', ['efectivo', 'tarjeta', 'transferencia', 'yape', 'plin']);
 
 export const estadoPagoEnum = pgEnum('estado_pago', ['pendiente', 'pagado']);
 
@@ -111,6 +111,9 @@ export const pagos = pgTable('pagos', {
     .references(() => pedidos.id),
   metodo: metodoPagoEnum('metodo').notNull(),
   monto: numeric('monto', { precision: 10, scale: 2 }).notNull(),
+  /** Id de transacción devuelto por el microservicio (o DEMO-...). */
+  transaccionId: varchar('transaccion_id', { length: 80 }),
+  detalle: text('detalle'),
   estado: estadoPagoEnum('estado').notNull().default('pagado'),
   registradoPor: integer('registrado_por').references(() => usuarios.id),
   creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
