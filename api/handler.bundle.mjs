@@ -1137,13 +1137,13 @@ async function listado() {
   }).from(productos).innerJoin(categorias, eq9(productos.categoriaId, categorias.id)).orderBy(asc2(productos.categoriaId), asc2(productos.id));
 }
 async function listarProductos(req, res) {
-  const acceso = requiereAuth(req, ["admin"]);
+  const acceso = requiereAuth(req, ["admin", "cocina"]);
   if (!acceso.ok)
     return json(res, { error: acceso.error }, acceso.status);
   json(res, await listado());
 }
 async function crearProducto(req, res) {
-  const acceso = requiereAuth(req, ["admin"]);
+  const acceso = requiereAuth(req, ["admin", "cocina"]);
   if (!acceso.ok)
     return json(res, { error: acceso.error }, acceso.status);
   const parsed = esquemaCrear2.safeParse(await leerBody(req));
@@ -1153,7 +1153,7 @@ async function crearProducto(req, res) {
   json(res, creado, 201);
 }
 async function actualizarProducto(req, res) {
-  const acceso = requiereAuth(req, ["admin"]);
+  const acceso = requiereAuth(req, ["admin", "cocina"]);
   if (!acceso.ok)
     return json(res, { error: acceso.error }, acceso.status);
   const parsed = esquemaActualizar.safeParse(await leerBody(req));

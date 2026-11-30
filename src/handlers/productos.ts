@@ -39,13 +39,13 @@ async function listado() {
 }
 
 export async function listarProductos(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const acceso = requiereAuth(req, ['admin']);
+  const acceso = requiereAuth(req, ['admin', 'cocina']);
   if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
   json(res, await listado());
 }
 
 export async function crearProducto(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const acceso = requiereAuth(req, ['admin']);
+  const acceso = requiereAuth(req, ['admin', 'cocina']);
   if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
 
   const parsed = esquemaCrear.safeParse(await leerBody(req));
@@ -56,7 +56,7 @@ export async function crearProducto(req: IncomingMessage, res: ServerResponse): 
 }
 
 export async function actualizarProducto(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const acceso = requiereAuth(req, ['admin']);
+  const acceso = requiereAuth(req, ['admin', 'cocina']);
   if (!acceso.ok) return json(res, { error: acceso.error }, acceso.status);
 
   const parsed = esquemaActualizar.safeParse(await leerBody(req));

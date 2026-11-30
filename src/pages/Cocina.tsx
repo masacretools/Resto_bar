@@ -2,6 +2,7 @@
 import { Check, ChefHat, Clock, Flame } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthGuard } from '@/components/AuthGuard';
+import { GestionCocina } from '@/components/GestionCocina';
 import { HistorialMesa } from '@/components/HistorialMesa';
 import { EmptyState, LiveBadge, PanelHeader } from '@/components/PanelHeader';
 import { api } from '@/lib/api';
@@ -28,6 +29,7 @@ const estadoVisual: Record<string, { etiqueta: string; clase: string }> = {
 };
 
 function CocinaScreen() {
+  const [gestionAbierta, setGestionAbierta] = useState(false);
   const [comandas, setComandas] = useState<Pedido[]>([]);
   const [cargando, setCargando] = useState(true);
   const [actualizando, setActualizando] = useState<number | null>(null);
@@ -81,6 +83,13 @@ function CocinaScreen() {
           <p className="mt-1 text-sm text-crema/50">
             {comandas.length} {comandas.length === 1 ? 'comanda' : 'comandas'} · Aparecen apenas caja registra el pago.
           </p>
+          <button
+            type="button"
+            onClick={() => setGestionAbierta((v) => !v)}
+            className="mt-3 rounded-full border border-ambar/30 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-ambar transition hover:bg-ambar/10"
+          >
+            {gestionAbierta ? 'Ocultar gestión de carta' : 'Gestionar carta (precios / agotados)'}
+          </button>
         </div>
 
         {error && (
@@ -173,6 +182,8 @@ function CocinaScreen() {
             })}
           </div>
         )}
+
+        {gestionAbierta && <GestionCocina />}
 
         <HistorialMesa />
       </section>

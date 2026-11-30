@@ -110,6 +110,8 @@ Scripts: `npm run build` (Vite → `dist/`), `npm run typecheck`, `npm run previ
 - **Boleta imprimible**: al cobrar en caja se muestra una boleta con platos, total, método de pago
   y número de operación. El comensal también puede verla desde "Tus pedidos" con **Ver boleta**.
 - Cocina actualiza sola cada 3s y avanza hasta **listo** (no marca entregado).
+- **Gestión de carta desde cocina**: botón "Gestionar carta" permite editar precios, marcar platos
+  agotados/disponibles y agregar platos. Admin mantiene `/admin/productos` con la edición completa.
 - **Mozo** (`/salon`): ve comandas listas, marca entregas y libera mesas. No puede cobrar ni iniciar preparación.
 - Panel admin: ver/imprimir QR, crear mesas y liberar mesas.
 - **Cloudinary**: `/admin/productos` permite subir fotos de platos (subida firmada desde el servidor) y verlas en la carta.
