@@ -57,17 +57,32 @@ export function Mesa() {
     return respuesta;
   }, []);
 
+  const cargandoRef = useRef(false);
+
   const cargar = useCallback(async () => {
+    // Evita que dos polls se solapen y se pisen (causa del parpadeo).
+    if (cargandoRef.current) return;
+    cargandoRef.current = true;
     try {
+      // 1) Primero la mesa: decidimos con qué sesión trabajar.
       const mesa = await api.getMesa(token);
 
-      // Si el mozo entregó y liberó la mesa, nuestra sesión quedó vieja.
-      // La renovamos automáticamente para que los próximos pedidos se vean.
-      if (sesionRef.current && mesa.sesionToken !== sesionRef.current) {
-        setPedidos([]);
-        await iniciarSesion(token, true);
+      if (mesa.bloqueada && sesionRef.current && mesa.sesionToken && mesa.sesionToken !== sesionRef.current) {
+        // Otra sesión tomó la mesa. No la robamos: mostramos "ocupada" estable.
+        setOcupada(true);
+        return;
       }
 
+      if (!mesa.bloqueada && sesionRef.current) {
+        // El mozo liberó la mesa: abrimos una sesión nueva una sola vez.
+        const respuesta = await api.abrirSesion(token);
+        guardarSesion(token, respuesta.sesionToken);
+        sesionRef.current = respuesta.sesionToken;
+        setSesion(respuesta.sesionToken);
+        setPedidos([]);
+      }
+
+      // 2) Ahora sí, con la sesión ya sincronizada, pedimos carta e historial.
       const [categorias, historial] = await Promise.all([
         api.getCarta(),
         api.pedidosDeMesa(token),
@@ -75,16 +90,20 @@ export function Mesa() {
       setNumeroMesa(mesa.numero);
       setCarta(categorias);
       setPedidos(historial);
+      setOcupada(false);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        setOcupada(true);
+        // Solo marcamos ocupada si de verdad otra sesión tiene la mesa.
+        const mesa = await api.getMesa(token).catch(() => null);
+        if (mesa?.bloqueada && mesa.sesionToken !== sesionRef.current) setOcupada(true);
       } else {
         setError(err instanceof Error ? err.message : 'No se pudo cargar la carta');
       }
     } finally {
+      cargandoRef.current = false;
       setCargando(false);
     }
-  }, [token, iniciarSesion]);
+  }, [token]);
 
   const iniciar = useCallback(async (forzar = false) => {
     if (iniciada.current && !forzar) return;
@@ -215,7 +234,8 @@ export function Mesa() {
       );
       setCarrito({});
       setConfirmado(pedido.id);
-      await cargar();
+      // Mostramos el pedido de inmediato; el polling solo lo confirma después.
+      setPedidos((prev) => [pedido, ...prev.filter((p) => p.id !== pedido.id)]);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         setOcupada(true);

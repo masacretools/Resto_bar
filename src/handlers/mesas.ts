@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
 import { db } from '../db';
 import { mesas, pedidos } from '../db/schema';
 import { requiereAuth } from '../lib/auth';
-import { json, leerBody, param, urlBase } from '../lib/http';
+import { header, json, leerBody, param, urlBase } from '../lib/http';
 
 function urlPublica(req: IncomingMessage, token: string): string {
   return `${urlBase(req)}/mesa/${token}`;
@@ -81,7 +81,16 @@ export async function getMesa(req: IncomingMessage, res: ServerResponse): Promis
   const mesa = await buscar(param(req, 'token'));
   if (!mesa || !mesa.activa) return json(res, { error: 'Mesa no encontrada' }, 404);
 
-  json(res, { id: mesa.id, numero: mesa.numero, token: mesa.token, bloqueada: mesa.bloqueada });
+  // El comensal necesita comparar su sesión con la de la mesa (para renovarla
+  // cuando el mozo libera). Solo se expone si ya tiene una sesión válida.
+  const sesion = header(req, 'x-sesion-mesa').trim();
+  json(res, {
+    id: mesa.id,
+    numero: mesa.numero,
+    token: mesa.token,
+    bloqueada: mesa.bloqueada,
+    sesionToken: mesa.bloqueada && sesion === mesa.sesionToken ? mesa.sesionToken : null,
+  });
 }
 
 export async function abrirSesion(req: IncomingMessage, res: ServerResponse): Promise<void> {

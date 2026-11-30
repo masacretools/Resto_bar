@@ -431,7 +431,14 @@ async function getMesa(req, res) {
   const mesa = await buscar(param(req, "token"));
   if (!mesa || !mesa.activa)
     return json(res, { error: "Mesa no encontrada" }, 404);
-  json(res, { id: mesa.id, numero: mesa.numero, token: mesa.token, bloqueada: mesa.bloqueada });
+  const sesion = header(req, "x-sesion-mesa").trim();
+  json(res, {
+    id: mesa.id,
+    numero: mesa.numero,
+    token: mesa.token,
+    bloqueada: mesa.bloqueada,
+    sesionToken: mesa.bloqueada && sesion === mesa.sesionToken ? mesa.sesionToken : null
+  });
 }
 async function abrirSesion(req, res) {
   const mesa = await buscar(param(req, "token"));
