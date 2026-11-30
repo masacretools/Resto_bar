@@ -148,7 +148,14 @@ export function AsistenteVirtual({
 
           {mensajes.length <= 1 && (
             <div className="flex gap-2 overflow-x-auto px-4 pb-2">
-              {['Recomiéndame un plato', 'Ingredientes del ceviche', 'Ver cócteles'].map((s) => (
+              {[
+                'Recomiéndame un plato',
+                'Ingredientes del ceviche',
+                'Opciones vegetarianas',
+                'Algo sin gluten',
+                'Ver cócteles',
+                'El más barato',
+              ].map((s) => (
                 <button
                   key={s}
                   type="button"
